@@ -33,7 +33,7 @@ if os.path.exists(os.path.join(runner_core, "nd_hazard.py")):
     print("OK (copies identical to", runner_core + ")")
 else:
     print("SKIP copy check: no runner at", runner_core)
-assert hz.nh is nh and nh.MODULE_VERSION == "1.3.0"
+assert hz.nh is nh and nh.MODULE_VERSION == "1.4.2"
 
 
 # ---- invented TEST charts (not the ACER TM 11 figures)
@@ -145,7 +145,7 @@ assert c.hazard_class == "High" and c.borderline_raised                     # ol
 assert c.governing[0].zone == nh.ZONE_JUDGMENT and c.counts["judgment_zone"] == 1
 c = hz.classify_nd([S("high", 8.0, 1.0), S("judg", 4.0, 1.0)], charts=CS)
 assert c.hazard_class == "High" and not c.borderline_raised
-c = hz.classify_nd([S("mh", 1.5, 1.0, mobile=True)], charts=CS)             # mobile chart: judgment
+c = hz.classify_nd([S("mh", 2.0, 1.0, mobile=True)], charts=CS)             # mobile table: judgment (low >= 1.905)
 assert c.hazard_class == "Medium" and "Fig. 5.2" in c.governing[0].section
 c = hz.classify_nd([S("nv", 0.5, None)], charts=CS)                         # unknown velocity
 assert c.hazard_class == "High" and c.borderline_raised and "no velocity" in c.data_gaps[0]

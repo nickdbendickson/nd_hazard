@@ -17,6 +17,7 @@
   "loss.py": "40b2fa87604863b944ec9cfc70ec2dc41683dbd7bedb286b56e164f1fb0cb070",
   "midcrest.py": "22249c4ed8e41d986526f4977c60892459b3646d638173a505127a5b1a43fd14",
   "netproxy.py": "ba09fe4098331bb7c2bda889793ff9d7d82f5fad274b1cfbaa53d16eb6435128",
+  "nodata_sample.py": "be2b3a36c27248bda3bcf79a5d0313e5f5f4c79c805f1588c8db352f56ca6ca8",
   "nsi_merge.py": "13818a559ea282d1c63be2aef7b45e6e96c39e95a9127a59b41c3a0dcc19974d",
   "offline_pack.py": "9a20e2cbd4f3ce0cf38fadf30df14687241b8d236e6e6f27498a8c2808b84d60",
   "osm_layers.py": "322b54e2565cafdbdb12fb5e75193ac9f26beb4a09ae5446c2868d381b2ddb0a",
@@ -39,7 +40,7 @@
   "suitedata.py": "733c0c2ecb951667c9c0ac021687c2fe2a85387a4c3921773811c4d13e8f2f96",
   "suitegpkg.py": "c0a8bf9c2e2309c80a2a0b590b2f2d6ba308a3a1f0e2510920d64d95ca28b5f7",
   "terrain_cache.py": "b35c7e7d35683b8caed18840aeedd40759b0327a41ccb8aa62fca306eafaaf16",
-  "tm11_curves.py": "a7cb30c83f4b8e46257c3537398e307132a308c932f28c086d11044a6fd95f98",
+  "tm11_curves.py": "db93cb1ee486a85cabe33573ace32d723afb0e2e630d4d4d56d708bc4944f2d4",
   "transformguard.py": "33f4cdb38bd1bb3f678c266b5221b1cbf721c81a29d6e2e18866c49270829ff1",
   "units.py": "2cd0b0208220ee8ae470c7c10adc8968cfd2bda7c05b9a836ab05130afc501d1",
   "updatecore.py": "563a0b44242abadd066d42cc6cbd3e25b61a413c4c67f61df980ad75c5aafa11",
@@ -54,7 +55,7 @@
   "suite_home.py",
   "versions.py"
  ],
- "pin": "damsuite-pin-v8",
- "pin_sha256": "18851fa5124fb1e5a71483bfeae6f77c48caf6d7b856142d0569b45509984fcf",
- "source": "nickdbendickson/DWR_Plugins : shared/damsuite"
+ "pin": "damsuite-pin-v9",
+ "pin_sha256": "f5e19107558e1e07422c88bb5db36cda8a7f382f6c342e04bf8a4be249eec475",
+ "source": "nickdbendickson/DWR_Plugins : DamSafety_Core/damsuite (nd_hazard catch-up 2026-12-01, tm11_curves + nodata_sample only)"
 }
