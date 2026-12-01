@@ -22,7 +22,7 @@ from nd_breach_runner.tests.registry import test
 #               B (c1: 1 ft, 1 ft/s: low danger), C (c2: dry), barn (c4: 3 ft, occupancy
 #               'Shed'), blank occupancy (c5: 0.5 ft), habitable 'no' (c6: 5 ft, 5 ft/s)
 # row 1 (y 65): polygon P over c0-c1 (1 ft at 9 ft/s, 2 ft at 0.5 ft/s); polygon Q, smaller
-#               than a cell, in c4 (1.5 ft, 1 ft/s); Farm Rd crosses c3 (0.7 ft)
+#               than a cell, in c4 (2.0 ft, 1 ft/s: judgment on the mobile table); Farm Rd crosses c3 (0.7 ft)
 # row 2 (y 55): Hwy 1 (AADT 2,400), wet at c2 (0.5 ft)
 # row 3 (y 45): I- 94 (TIGER RTTYP 'I'), wet at c3 (0.2 ft)
 # row 4 (y 35): County 5 (no AADT), wet at c1 (0.3 ft); Dry Rd over c5-c7
@@ -41,7 +41,7 @@ def _arrays():
     d[0, 0], d[0, 1], d[0, 4], d[0, 5], d[0, 6] = 4.0, 1.0, 3.0, 0.5, 5.0
     v[0, 5], v[0, 6] = 0.5, 5.0
     d[1, 0], v[1, 0], d[1, 1], v[1, 1] = 1.0, 9.0, 2.0, 0.5
-    d[1, 3], d[1, 4] = 0.7, 1.5
+    d[1, 3], d[1, 4] = 0.7, 2.0
     d[2, 2], d[3, 3], d[4, 1], d[5, 6] = 0.5, 0.2, 0.3, 0.4
     d[6, 2], d[6, 5] = 0.3, 0.25
     d[7, 0], d[7, 3], d[7, 5], d[7, 7] = 0.6, 0.05, 3.0, 1.2
@@ -215,7 +215,7 @@ def ndhazard_tool_sampler_points_polygons_lines():
     assert (P["x"], P["y"]) == (15.0, 65.0) and P["cells"] == 2
     # a footprint smaller than a cell takes the cell under its centroid
     Q = s.polygon([np.array([(41, 61), (44, 61), (44, 64), (41, 64)], float)], (42.5, 62.5))
-    assert Q["depth_ft"] == 1.5 and "centroid" in Q["how"]
+    assert Q["depth_ft"] == 2.0 and "centroid" in Q["how"]
     assert s.polygon([np.array([(900, 900), (910, 900), (910, 910)], float)], (905, 905)) is None
     # an L-shaped footprint leaves out the cell in its notch (centre (15, 75))
     L = s.polygon([np.array([(0, 60), (20, 60), (20, 70), (10, 70), (10, 80), (0, 80)],
@@ -367,7 +367,7 @@ def ndhazard_tool_polygon_footprints_usa_structures():
         p = _find(js, "structure", "P")
         assert p["level"] == "Medium" and p["zone"] == nh.ZONE_JUDGMENT
         assert p["depth_ft"] == 2.0 and p["vel_fts"] == 9.0 and (p["x"], p["y"]) == (15.0, 65.0)
-        # Q is a mobile home: 1.5 ft at 1 ft/s is judgment on the mobile chart
+        # Q is a mobile home: 2.0 ft at 1 ft/s is judgment on the mobile table (low >= 1.905)
         q = _find(js, "structure", "Q")
         assert q["level"] == "Medium" and "Fig. 5.2" in q["section"] and "mobile" in q["reason"]
         # the old option: the judgment zone counts as potentially lethal -> High

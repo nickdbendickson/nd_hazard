@@ -28,6 +28,9 @@ Helper 2.35.19, Screening 0.33.16), and a security fix without a version bump (#
 DSS-WISE package import (`ND_Dam_Hazard_Helper/dsswise.py`) now caps extraction (4 GiB per entry, 20 GiB per
 package, 10,000 entries, nested zips at most 3 deep, one budget for the whole tree, counted on the bytes actually
 written) and skips symlink members, on top of the existing path-traversal guard. Real packages import as before.
+Runner 3.29.8 and Screening 0.33.17 (2026-12-01) catch `core/nd_hazard.py` and `damsuite/tm11_curves.py` up to
+DamSafety (`nd_hazard` 1.4.2, DWR_Plugins main `f307543`). A published class can move, to match DamSafety Hazard.
+The Helper stays 2.35.19.
 
 ## If you still run the ND set
 

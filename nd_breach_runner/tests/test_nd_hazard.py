@@ -1,7 +1,12 @@
 """The shared ND 5.2 / ACER TM 11 classification module.
 
-The charts used here are TEST SHAPES with round numbers, not the ACER TM 11 figures: they
-exercise the zone logic only."""
+The chart FILE used here carries TEST SHAPES with round numbers, not the ACER TM 11 figures.
+Since nd_hazard 1.4.0 the zone of every point comes from the suite's digitized REG_05.2026
+table (damsuite.tm11_curves), the rule DamSafety Hazard classifies with; the polygons only
+draw the review figures. The points below are therefore chosen on the TABLE: house chart at
+1 ft/s low < 2.916 ft <= judgment < 5.968 ft <= high; mobile chart at 1 ft/s low < 1.905 ft
+<= judgment < 2.499 ft <= high. The invented polygons' own zones are checked through
+DangerChart.polygon_zone (comparison only)."""
 import json
 import os
 import tempfile
@@ -38,10 +43,15 @@ def nd_hazard_zones_on_a_test_chart():
     assert z == nh.ZONE_HIGH and "beyond the chart" in note
     z, note = ch.zone(0.3, 30.0)                       # faster than the axis
     assert z == nh.ZONE_HIGH and "beyond" in note
-    # just below the high boundary at v=0 (6 ft): within 1% of the 10 ft axis -> high
-    z, note = ch.zone(5.95, 0.0)
+    # 1.4.2, as DamSafety: the zone is the TABLE's, whatever polygons the chart file carries.
+    # A depth ON the boundary takes the higher zone (ND 5.3); a depth just below it does not.
+    assert ch.zone(5.968, 1.0)[0] == nh.ZONE_HIGH and ch.zone(5.967, 1.0)[0] == nh.ZONE_JUDGMENT
+    assert ch.zone(2.916, 1.0)[0] == nh.ZONE_JUDGMENT and ch.zone(2.915, 1.0)[0] == nh.ZONE_LOW
+    # the old polygon rule (comparison only): just below the test polygons' high edge at v=0
+    # (6 ft), within 1% of the 10 ft axis -> high; without the tolerance -> judgment
+    z, note = ch.polygon_zone(5.95, 0.0)
     assert z == nh.ZONE_HIGH and "boundary" in note
-    z, _ = nh.DangerChart(**dict(ch.__dict__, tolerance=0.0)).zone(5.95, 0.0)
+    z, _ = nh.DangerChart(**dict(ch.__dict__, tolerance=0.0)).polygon_zone(5.95, 0.0)
     assert z == nh.ZONE_JUDGMENT
 
 
@@ -65,16 +75,44 @@ def nd_hazard_structures_follow_5_2_1_1_and_5_3():
     assert c.counts["judgment_zone"] == 1 and "5.3" in c.governing[0].section
     c = nh.classify([S("b", 8.0, 1.0)], charts=cs)
     assert c.hazard_class == nh.HIGH and not c.borderline_raised
-    # a mobile home uses its own chart: 1.5 ft at 1 ft/s is judgment there, low for a house
-    assert nh.classify([S("m", 1.5, 1.0, mobile=True)], charts=cs).hazard_class == nh.MEDIUM
-    assert nh.classify([S("m", 1.5, 1.0, mobile=True)], settings=old,
+    # a mobile home uses its own chart: 2.0 ft at 1 ft/s is judgment there (low >= 1.905),
+    # low danger for a house (low >= 2.916)
+    assert nh.classify([S("m", 2.0, 1.0, mobile=True)], charts=cs).hazard_class == nh.MEDIUM
+    assert nh.classify([S("m", 2.0, 1.0, mobile=True)], settings=old,
                        charts=cs).hazard_class == nh.HIGH
-    assert nh.classify([S("h", 1.5, 1.0)], charts=cs).hazard_class == nh.MEDIUM
+    assert nh.classify([S("h", 2.0, 1.0)], charts=cs).hazard_class == nh.MEDIUM
     # uninhabited building, and dry structures
     c = nh.classify([S("barn", 5.0, 3.0, habitable=False), S("dry", 0.05, 0.0)], charts=cs)
     assert c.hazard_class == nh.LOW and c.counts["structures_wet"] == 1
     c = nh.classify([], charts=cs)
     assert c.hazard_class == nh.LOW and "Nothing listed" in c.notes[0]
+
+
+@test
+def nd_hazard_borderline_option_matches_the_hazard_plugin():
+    """1.4.2, as DamSafety Hazard: within near_ft (0.5 ft) below the next boundary is noted,
+    and moved only with borderline_higher (off by default). The 1.3.0 tolerance band does not
+    decide the zone."""
+    cs = test_charts()
+    S = nh.Structure
+    c = nh.classify([S("a", 5.9, 0.0)], charts=cs)
+    f = c.findings[0]
+    assert f.level == nh.MEDIUM and f.zone == nh.ZONE_JUDGMENT and not f.borderline
+    assert f.near == nh.ZONE_HIGH and f.margin_ft == 0.07 and "not moved" in f.reason
+    assert c.counts["near_boundary"] == 1 and not c.borderline_raised
+    c = nh.classify([S("a", 5.9, 0.0)], settings=nh.Settings(borderline_higher=True), charts=cs)
+    f = c.findings[0]
+    assert f.level == nh.HIGH and f.zone == nh.ZONE_HIGH and f.borderline
+    assert "moved from the judgment zone" in f.reason and "5.3(f)" in f.reason
+    c = nh.classify([S("b", 2.5, 1.0)], charts=cs)
+    assert c.findings[0].zone == nh.ZONE_LOW and c.findings[0].near == nh.ZONE_JUDGMENT
+    c = nh.classify([S("b", 2.5, 1.0)], settings=nh.Settings(borderline_higher=True), charts=cs)
+    assert c.findings[0].zone == nh.ZONE_JUDGMENT and c.findings[0].level == nh.MEDIUM
+    try:
+        nh.Settings(near_ft=-0.1).validate()
+        raise AssertionError("expected ValueError")
+    except ValueError as e:
+        assert "near-threshold" in str(e)
 
 
 @test
