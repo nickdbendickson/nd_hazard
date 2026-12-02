@@ -52,12 +52,12 @@ jobs:
         uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: qgis
+          # qgis=4.2.3 draco=1.5.7 is a TEMPORARY pin pair (mirrors DWR_Plugins ci.yml).
+          # conda-forge's qgis 4.4.0 links libdraco.so.11 but the solver pairs it with an
+          # older draco, so `import qgis.core` fails (ImportError: libdraco.so.11). The last
+          # green pair is qgis 4.2.3 + draco 1.5.7. Lift both together once conda-forge's
+          # qgis build and draco soname line up again.
           create-args: >-
-            # qgis=4.2.3 draco=1.5.7 is a TEMPORARY pin pair (mirrors DWR_Plugins ci.yml).
-            # conda-forge's qgis 4.4.0 links libdraco.so.11 but the solver pairs it with an
-            # older draco, so `import qgis.core` fails (ImportError: libdraco.so.11). The last
-            # green pair is qgis 4.2.3 + draco 1.5.7. Lift both together once conda-forge's
-            # qgis build and draco soname line up again.
             python=3.12 qgis=4.2.3 numpy<2 scipy gdal draco=1.5.7
       - name: PyQGIS imports (tests must not fall back to fake_qgis)
         env:
@@ -103,12 +103,12 @@ jobs:
         uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: qgis
+          # qgis=4.2.3 draco=1.5.7 is a TEMPORARY pin pair (mirrors DWR_Plugins ci.yml).
+          # conda-forge's qgis 4.4.0 links libdraco.so.11 but the solver pairs it with an
+          # older draco, so `import qgis.core` fails (ImportError: libdraco.so.11). The last
+          # green pair is qgis 4.2.3 + draco 1.5.7. Lift both together once conda-forge's
+          # qgis build and draco soname line up again.
           create-args: >-
-            # qgis=4.2.3 draco=1.5.7 is a TEMPORARY pin pair (mirrors DWR_Plugins ci.yml).
-            # conda-forge's qgis 4.4.0 links libdraco.so.11 but the solver pairs it with an
-            # older draco, so `import qgis.core` fails (ImportError: libdraco.so.11). The last
-            # green pair is qgis 4.2.3 + draco 1.5.7. Lift both together once conda-forge's
-            # qgis build and draco soname line up again.
             python=3.12 qgis=4.2.3 numpy<2 scipy gdal draco=1.5.7
       - name: PyQGIS imports (tests must not fall back to fake_qgis)
         env:
