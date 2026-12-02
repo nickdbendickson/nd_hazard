@@ -47,7 +47,7 @@ def the_proxy_qgis_would_use_for_an_address():
         "http://proxy.nd.gov:8080"
     # a user name and password, quoted for the URL
     assert NP.proxy_for("https://a.gov/x", _s(proxyUser="DOM\\pierred", proxyPassword="p@ss:1")) \
-        == "http://DOM%5Cnick:p%40ss%3A1@proxy.nd.gov:8080"
+        == "http://DOM%5Cpierred:p%40ss%3A1@proxy.nd.gov:8080"
     # QGIS's lists: the no-proxy list goes direct, the exclude list keeps the system's proxy;
     # a list from the options dialog, or one '|'-joined string from an older QGIS
     s = _s(noProxyUrls=["https://intranet.nd.gov"],

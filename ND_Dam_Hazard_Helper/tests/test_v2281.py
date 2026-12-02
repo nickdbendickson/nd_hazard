@@ -23,7 +23,7 @@ def default_chart_file_is_signed_off_by_the_engineer():
     assert d["status"] == "digitized"
     assert d["signed_off_by"] == "Dam safety engineer" == d["digitized_by"] == tm.SIGNED_OFF_BY
     assert d["signed_off_on"] == "2026-10-12" == tm.SIGNED_OFF_ON and d["checked_by"] == ""
-    assert "Signed off by the dam safety engineer on 2026-10-12" in d["notes"]
+    assert "Signed off by Dam safety engineer on 2026-10-12" in d["notes"]
     assert set(d["charts"]) == {"house", "mobile"}
     assert tm.chart_file()["status"] == "not digitized"              # nobody named
     assert tm.chart_file(checked_by="A. Engineer")["status"] == "digitized"

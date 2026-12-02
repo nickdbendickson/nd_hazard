@@ -7,7 +7,7 @@
  "checked_by": "",
  "signed_off_by": "Dam safety engineer",
  "signed_off_on": "2026-10-12",
- "notes": "Zone polygons from damsuite.tm11_curves (table SHA-256 2fb490ca2f082ff3939a7990351484a81f91f2ceee052e6331c4f0ab2c8a4a2f): the table digitized from REG_05.2026 Figs 5.1 / 5.2, linear between the tabulated velocities. Axes (velocity, depth): ND Fig. 5.1 = TM 11 Fig. 2 velocity 0-25 ft/s, depth 0-10 ft; ND Fig. 5.2 = TM 11 Fig. 3 velocity 0-16 ft/s, depth 0-3 ft. Signed off by the dam safety engineer on 2026-10-12. Shipped with the suite: the engineer who digitized the table signed it off for the suite's default (release 1.18.1).",
+ "notes": "Zone polygons from damsuite.tm11_curves (table SHA-256 2fb490ca2f082ff3939a7990351484a81f91f2ceee052e6331c4f0ab2c8a4a2f): the table digitized from REG_05.2026 Figs 5.1 / 5.2, linear between the tabulated velocities. Axes (velocity, depth): ND Fig. 5.1 = TM 11 Fig. 2 velocity 0-25 ft/s, depth 0-10 ft; ND Fig. 5.2 = TM 11 Fig. 3 velocity 0-16 ft/s, depth 0-3 ft. Signed off by Dam safety engineer on 2026-10-12. Shipped with the suite: the engineer who digitized the table signed it off for the suite's default (release 1.18.1).",
  "charts": {
   "house": {
    "title": "Houses built on foundations",
