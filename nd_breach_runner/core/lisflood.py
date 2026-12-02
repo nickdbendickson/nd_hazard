@@ -56,7 +56,7 @@ SOLVER_ACC = "acceleration"
 SOLVER_FV1 = "fv1"
 # 3.29.0: the main run's solver is a choice among the solvers that write everything the
 # hazard classification needs - maximum velocity (.maxVc) and arrival time honouring the
-# arrival-depth patch (inittm_depth) - with ACC the default (Nick, 2026-11-06). FV2 is the
+# arrival-depth patch (inittm_depth) - with ACC the default (PierreD, 2026-11-06). FV2 is the
 # second-order finite-volume and MWDG2 the adaptive multiwavelet DG2 solver of LISFLOOD-FP 8;
 # both run with the slope limiter ("limitslopes") unless limit_slopes is off. FV1 is NOT
 # offered for the main run: LISFLOOD-FP 8.1 writes no maximum velocity and no arrival time for

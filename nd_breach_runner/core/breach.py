@@ -448,7 +448,7 @@ def _common(dam, wse0_m=None, wse0_rule=None, vw_source=None):
         raise BreachInputError("{}: the starting water surface is not above the breach bottom"
                                .format(dam.dam_id))
     c.vs = float(c.res.volume(c.wse0_m))                   # storage at failure
-    # 3.29.4 (Nick, 2026-11-06 8:41 PM CST): Vw in the breach equations depends on the
+    # 3.29.4 (PierreD, 2026-11-06 8:41 PM CST): Vw in the breach equations depends on the
     # scenario. Sunny day (the default): the dam's maximum storage as given (DWR MAX_STORAGE,
     # storage_top_acft), unless the user states another. PMF / flood inflow (core/flood.py
     # passes VW_POOL): as the ND Dam Safety Standards state it, the storage at the pool when

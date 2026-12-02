@@ -84,7 +84,7 @@ assert g.point(95, 95) == (None, 0.0)                      # no-data depth -> No
 assert g.point(55, 45) == (0.5, None)                      # NaN velocity -> None
 s = g.sample("point", [(55, 45), (15, 85)])
 assert s["depth_m"] == 2.0 and s["vel_ms"] == 0.5 and (s["x"], s["y"]) == (15, 85)
-# option C (Nick, 2026-11-01): a multipoint pairs its deepest point with the peak velocity
+# option C (PierreD, 2026-11-01): a multipoint pairs its deepest point with the peak velocity
 # over its wet points, even from another point; a dry point's velocity does not count
 V[3, 3] = 9.0                                              # (35, 65): dry, fast
 g = hz.Grid(D, V, gt)
@@ -92,7 +92,7 @@ s = g.sample("point", [(15, 85), (25, 85), (35, 65)])
 assert s["depth_m"] == 2.0 and s["vel_ms"] == 3.0 and (s["x"], s["y"]) == (15, 85), s
 V[3, 3] = 0.0
 g = hz.Grid(D, V, gt)
-# dv = peak depth x peak wet velocity (Nick, 2026-11-01), with or without a dv raster
+# dv = peak depth x peak wet velocity (PierreD, 2026-11-01), with or without a dv raster
 hd = np.array([[2.0, 0.5, 0.01]]); hv = np.array([[0.5, 3.0, 9.0]]); hgt = (0, 10, 0, 10, 0, -10)
 hsq = lambda x0: [(x0 + 1, 1), (x0 + 9, 1), (x0 + 9, 9), (x0 + 1, 9), (x0 + 1, 1)]
 for hdv in (hd * hv, None):
@@ -201,7 +201,7 @@ print("OK (roads, railroads, lifelines, downstream dams, data gaps)")
 # ---- 6. the shipped chart file is signed off by one engineer (0.26.1); a file without a signing
 # engineer gets nd_hazard's wording: the conservative method, not the 1D rule
 shipped = hz.load_ready_charts()
-assert shipped.ready and shipped.status == "digitized" and shipped.signer == "Nicholas Bendickson"
+assert shipped.ready and shipped.status == "digitized" and shipped.signer == "Dam safety engineer"
 assert shipped.signed_on == "2026-10-12" and shipped.path.endswith("acer_tm11_charts.json")
 unsigned = test_charts(); unsigned.digitized_by = unsigned.checked_by = unsigned.signed_off_by = ""
 assert not unsigned.ready

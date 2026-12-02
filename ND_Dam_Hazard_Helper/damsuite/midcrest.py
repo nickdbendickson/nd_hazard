@@ -14,7 +14,7 @@ coordinates (EPSG:5070 or the run's working CRS).
   bilinear(arr, gt, row0=0, col0=0) -> z_fn (cell-centre bilinear, NaN outside / no data)
   summary_line(rec) -> one plain-text line for the reports
 
-Edge check (Nick 2026-10-29, "change them"; the method is unchanged): when the highest point
+Edge check (PierreD 2026-10-29, "change them"; the method is unchanged): when the highest point
 is at the end of the profile (|offset| within half a step of +-25 m) the crest may be beyond
 the profile or the pick may be a hill / road next to the dam - the record gets
 "at_edge": True and "review" (EDGE_REVIEW), and summary_line says REVIEW.

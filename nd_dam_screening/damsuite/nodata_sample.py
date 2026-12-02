@@ -1,4 +1,4 @@
-"""NoData-receptor sampling rule (Nick, 12 Nov 2026; damit PR #67, DWR_Plugins 20 m ruling).
+"""NoData-receptor sampling rule (PierreD, 12 Nov 2026; damit PR #67, DWR_Plugins 20 m ruling).
 
 When the cell under a receptor (or every cell in its footprint) is NoData and a neighbour
 is wet, the path depends on the depth-grid cell size (larger side, converted to metres;

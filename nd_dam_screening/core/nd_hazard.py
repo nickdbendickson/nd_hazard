@@ -30,7 +30,7 @@ What the policy says and how it is applied here (section numbers are the policy'
   more trains a day or an active passenger line -> HIGH.
 * 5.2.2 Lifeline facilities (public utilities, emergency response) whose effectiveness or
   access the breach reduces -> at least MEDIUM.
-* JUDGMENT ZONE (module 1.3.0, Nick 10/30/2026: "any house in the judgement zone should be
+* JUDGMENT ZONE (module 1.3.0, PierreD 10/30/2026: "any house in the judgement zone should be
   automatically labeled as medium hazard"): a habitable structure in the charts' judgment
   zone is MEDIUM by rule - not potentially lethal, not probable loss of life. The old reading
   (the judgment zone is borderline, 5.3, so it counts as potentially lethal, HIGH) is kept as
@@ -491,7 +491,7 @@ class Settings:
     rule_depth_ft: float = 2.0       # 1D rule
     unknown_aadt: str = MEDIUM       # class used for an overtopped road with no AADT
     unknown_trains: str = MEDIUM     # class used for a railroad with no train count
-    # 1.3.0 (Nick): a habitable structure in the ACER judgment zone is MEDIUM by rule. True is
+    # 1.3.0 (PierreD): a habitable structure in the ACER judgment zone is MEDIUM by rule. True is
     # the old option: the judgment zone counts as potentially lethal (HIGH, 5.3 borderline).
     judgment_zone_high: bool = False
     # 1.4.0 (audit P1): the Hazard's borderline option, same defaults (DEFAULT_NEAR_THRESHOLD_FT
@@ -765,7 +765,7 @@ def _cells_window(depth, x0, y_top, cell, xmin, ymin, xmax, ymax):
 
 def _peak_of_cells(depth, vel, r0, r1, c0, c1, m):
     """(peak depth, peak velocity over the wet cells, n) of the masked cells of the window.
-    TM 11 practice (Nick, 2026-11-01, option C): the peak depth and the peak velocity are
+    TM 11 practice (PierreD, 2026-11-01, option C): the peak depth and the peak velocity are
     classified together even when they come from different cells. The classifying velocity is
     the peak over ALL wet (d > 0) cells, matching DamSafety_Hazard structures.peak_pair; the
     wet_ft floor is not applied here so Runner/Screening agree with Hazard (H07)."""
@@ -1251,7 +1251,7 @@ def finding_rows(c):
 
 
 def _drawn_zones(chart):
-    """(judgment, high) polygons the review figure DRAWS (1.4.2, Nick 2026-11-16): for the shipped
+    """(judgment, high) polygons the review figure DRAWS (1.4.2, PierreD 2026-11-16): for the shipped
     chart (its polygons are the table's) smooth lines through the same table
     (damsuite.tm11_curves.drawn_polygons), so the digitizing steps no longer show as kinks.
     Zones are still decided on the table. A chart file of other polygons, or an older DamSafety

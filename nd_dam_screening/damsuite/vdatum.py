@@ -3,7 +3,7 @@
 The ND LiDAR DEMs are NAVD88. DWR and NID inventory elevations (top of dam, normal pool, max
 pool, spillway crest) and values an engineer types are often NGVD29 (the "1929 datum" of the
 original plans), about 0.6 - 2.1 ft lower in North Dakota. A value whose datum is not stated
-as NAVD88 is taken as NGVD29 and shifted with NOAA's VERTCON at the dam (Nick, 2026-10-28:
+as NAVD88 is taken as NGVD29 and shifted with NOAA's VERTCON at the dam (PierreD, 2026-10-28:
 "convert the 1071.15 NGVD29 to NAVD88 ... for all dams that do not state the elevations as
 NAVD88"); one stated NAVD88 (or "DEM", read from the DEM itself) is used as it is.
 
@@ -13,7 +13,7 @@ PROJ's us_noaa_vertconc.tif is tried when both are installed (no network request
 network access is left as it is set); else the values are used unconverted, with a warning.
 No web service (NCAT) is called.
 
-Local datums (1.18.1, Nick 2026-10-28: "if elevation is 100 or similar, they would be local
+Local datums (1.18.1, PierreD 2026-10-28: "if elevation is 100 or similar, they would be local
 and would have to take actual elevations from dem"): plans often use an assumed datum (top of
 dam 100.0 ft). local_check() flags a top of dam (or, with no top, a pool) as local when
   * it lies outside ND_MIN_FT .. ND_MAX_FT (500 - 3,600 ft; ND ground is about 750 ft at the
@@ -29,10 +29,10 @@ The record then has source_datum "local (assumed)" (or "local" when stated / cho
 "DEM", the original values in fields and a warning. MODE "local" (the window's "Local (use
 DEM)") forces it; an explicit NAVD88 / NGVD29 choice turns the detection off.
 
-0 - 500 ft is always local (1.18.2, Nick 2026-10-28): a dam or structure elevation (crest / top,
+0 - 500 ft is always local (1.18.2, PierreD 2026-10-28): a dam or structure elevation (crest / top,
 streambed, spillway, normal / max pool, outlet, culvert inverts ...) between LOCAL_MIN_FT and
 LOCAL_MAX_FT (0 - 500 ft, inclusive) is on a local datum - no North Dakota ground is that low -
-and is NEVER VERTCON-shifted, whatever the stated or chosen datum (1.18.2 as revised, Nick 2026-10-29:
+and is NEVER VERTCON-shifted, whatever the stated or chosen datum (1.18.2 as revised, PierreD 2026-10-29:
 "Forget overrid datum. Convert local to navd 88." - no override wording: a band value is simply
 local and converted to NAVD88 by the DEM tie). It is local_check()'s first,
 unconditional test (is_local_elev); plan(values=...) makes the whole record local when the top
@@ -40,13 +40,13 @@ of dam (or, with no top, a pool) is in that band, and convert_ft() never shifts 
 even in a record that is not local (it is flagged "local_elev" for the caller to place or
 drop). The elevations are then taken from the DEM (NAVD88): the top of dam from the DEM at
 mid-crest (midcrest.py), the others tied by the offset DEM crest - local crest ("DEM-derived").
-No split (Nick 2026-10-29): every elevation of a local record, in ND's range or not, gets
+No split (PierreD 2026-10-29): every elevation of a local record, in ND's range or not, gets
 the same DEM offset. In a record whose top is not local, a 0 - 500 ft value is tied by
 the DEM crest when the top is local by another rule, else flagged for review; the
 other values follow the normal datum path. With no tie (no DEM crest, a DEM in the wrong units,
 no mid-crest, no local crest to tie by) the Runner flags the record for review (rec["review"])
 and leaves the local values unconverted (fields marked "unconverted").
-Plausibility guard (Nick 2026-10-29, "change them"): a value tied by the DEM offset that lands
+Plausibility guard (PierreD 2026-10-29, "change them"): a value tied by the DEM offset that lands
 more than TIE_MAX_FROM_CREST_FT (100 ft) above or below the DEM crest is not used - it is
 flagged REVIEW, left UNCONVERTED and named in a warning with how far off it is (e.g. a
 streambed of 845 ft in a record whose top is 100 ft would land 745 ft above the crest).
@@ -88,7 +88,7 @@ LOCAL_MAX_FT = 500.0
 LOCAL_BAND_WHY = ("between {:.0f} and {:.0f} ft: a local datum (no North Dakota ground is that "
                   "low), never datum-converted")
 ROUND_STEP_FT = 100.0
-# 1.18.2 plausibility guard (Nick 2026-10-29): a DEM-tied value farther than this from the
+# 1.18.2 plausibility guard (PierreD 2026-10-29): a DEM-tied value farther than this from the
 # DEM crest (above or below, ft) is not used - REVIEW, left unconverted
 TIE_MAX_FROM_CREST_FT = 100.0
 # rec["tie"] of a local record: "pending" until the Runner's DEM tie (apply_local) has run,
@@ -245,10 +245,10 @@ def plan(lon, lat, stated="", override=AUTO, use_pyproj=True, what="the dam elev
            "fields": {}, "warnings": []}
     hit = local_band_hit(values)
     if hit is not None:
-        # 1.18.2 (Nick 2026-10-29: "Forget overrid datum. Convert local to navd 88."): the band
+        # 1.18.2 (PierreD 2026-10-29: "Forget overrid datum. Convert local to navd 88."): the band
         # makes the record local whatever the stated / chosen datum - no "override" wording;
         # the local values are converted to NAVD88 by the DEM tie (Runner vdatum_run.apply_local).
-        # No split (Nick 2026-10-29): the datum choice is not applied to any value of a local
+        # No split (PierreD 2026-10-29): the datum choice is not applied to any value of a local
         # record; every elevation is tied by the DEM offset.
         k, v = hit
         why = "the {} {:.2f} ft is {}".format(k.replace("_ft", "").replace("_", " "), v,
@@ -435,7 +435,7 @@ def summary_lines(rec):
                 "; offset {:+.2f} ft".format(rec["local_offset_ft"])
                 if rec.get("local_offset_ft") is not None and k != "top_of_dam_ft" else ""))
         elif v.get("dem_derived") and v.get("navd88") is not None:
-            # Runner 3.12.5 (Nick 2026-10-29): a 0-500 ft value with a real top of dam,
+            # Runner 3.12.5 (PierreD 2026-10-29): a 0-500 ft value with a real top of dam,
             # replaced by a DEM elevation (no local crest to tie it by)
             lines.append("{}: {:.2f} (0-500 ft, not used) -> {:.2f} NAVD88 ({})".format(
                 k, v["source"], v["navd88"], v.get("how") or "DEM-derived"))

@@ -217,7 +217,7 @@ class Sampler:
     def polygon(self, rings, centroid):
         """Deepest cell whose centre is inside any of the outer rings; velocity is the
         maximum over the footprint's wet cells, even from another cell (TM 11 practice,
-        Nick 2026-11-01). vel_at_max_fts, the deepest cell's velocity, is information only."""
+        PierreD 2026-11-01). vel_at_max_fts, the deepest cell's velocity, is information only."""
         g = self.g
         rr, cc = [], []
         for ring in rings:

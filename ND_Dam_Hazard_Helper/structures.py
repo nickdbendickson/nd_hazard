@@ -2231,7 +2231,7 @@ def evaluate_structures(structs, samplers, analysis_crs, transform_ctx, one_d=Fa
             rec["max_depth"] = float(d.max())
             rec["max_vel"] = float(v.max()) if vel_ok else None
             rec["arrival"] = float(np.nanmin(a)) if np.isfinite(a).any() else None
-            # 2.35.2 (Nick, 2026-11-01, option C - TM 11 practice): the structure is
+            # 2.35.2 (PierreD, 2026-11-01, option C - TM 11 practice): the structure is
             # classified on its peak depth AND the peak velocity over its wet cells, even when
             # they come from different cells; the per-cell zones only say where it is worst.
             dpk, vpk = peak_pair(d, v, vel_ok)

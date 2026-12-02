@@ -558,7 +558,7 @@ QGIS is tool 14.
   the same table ND Dam Hazard 2.11.0 uses). A screenshot trace of the two figures agrees with the
   table within 0.05 ft (house high line), 0.09 ft (house low line) and 0.02 ft (mobile homes) for
   95 % of its points.
-- Since suite 1.14.1 the file ships signed off by Nicholas Bendickson (2026-10-12): one
+- Since suite 1.14.1 the file ships signed off by the dam safety engineer (2026-10-12): one
   engineer's sign-off is enough (`signed_off_by`, status "digitized"; a second engineer in
   `checked_by` is optional). ND Dam Hazard > Chart sign-off writes a file for another engineer
   and installs it in both plugins. A chart file without a signing engineer still refuses the chart
@@ -707,7 +707,7 @@ converts the screening's metres and m/s to feet and ft/s.
   `hazard_cla`; an unknown class is taken as Medium and listed as a data gap).
 - Habitable structures: potentially lethal on the charts -> High; inundated at any depth ->
   at least Medium (economic loss). A habitable structure in the charts' judgment zone is
-  Medium by rule (Nick, 10/30/2026: not potentially lethal; the old setting that made it High
+  Medium by rule (PierreD, 10/30/2026: not potentially lethal; the old setting that made it High
   under 5.3 is `classify_nd(judgment_zone_high=True)`). A point within the digitizing
   tolerance of a higher zone or beyond the chart axes takes the higher class (5.3), as does a structure whose
   velocity is unknown (no-data velocity; listed as a data gap). `hz_border = yes` when every governing finding is borderline or rests on an
@@ -724,7 +724,7 @@ converts the screening's metres and m/s to feet and ft/s.
   deepest cell whose centre is inside each part's exterior ring (the centroid cell when none
   is), with the largest velocity over the wet cells; lines - every half cell, the deepest.
   Multi-part features (MultiPoint, MultiLineString, MultiPolygon) use their deepest part, with
-  the largest velocity over their wet points / parts (TM 11 practice, Nick 2026-11-01: peak
+  the largest velocity over their wet points / parts (TM 11 practice, PierreD 2026-11-01: peak
   depth with peak velocity, even from different cells). The depth x velocity used by the
   Feinberg comparison (dv_m2s) is always that peak depth x peak wet velocity, for points,
   multipoints and polygons alike; a dv raster, when present, is not read for it, so the
@@ -745,8 +745,7 @@ converts the screening's metres and m/s to feet and ft/s.
   "comparison only, not the ND authority"; everything but the structures follows nd_hazard.
 - New fields: `hz_basis` (method), `hz_border`, `hz_gaps` (truncated to 254 characters),
   `hz_chart` (chart status and the first 12 characters of the chart file's SHA-256).
-- **The charts are signed off.** The shipped `acer_tm11_charts.json` is signed off by Nicholas
-  Bendickson (2026-10-12), so the default method runs. A chart file of your own (CHART_FILE) must
+- **The charts are signed off.** The shipped `acer_tm11_charts.json` is signed off by the dam safety engineer (2026-10-12), so the default method runs. A chart file of your own (CHART_FILE) must
   record the engineer who signed it off (`signed_off_by`, status "digitized"; ND Dam Hazard >
   Chart sign-off writes one and installs it in both plugins), else the tool stops with
   nd_hazard's message pointing to the conservative method. The SHA-256 in `hz_chart` shows which

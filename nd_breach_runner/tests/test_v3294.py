@@ -1,4 +1,4 @@
-"""3.29.4 (port of DamSafety 3.16.4; Nick, 2026-11-06 8:41 PM CST): sunny-day breaches use Vw = the maximum storage from
+"""3.29.4 (port of DamSafety 3.16.4; PierreD, 2026-11-06 8:41 PM CST): sunny-day breaches use Vw = the maximum storage from
 the DWR values (unless the user gives another storage); PMF / flood-inflow breaches follow the
 ND Dam Safety Standards: Vw = the storage at the pool when the breach starts. The HEC-RAS writer
 takes the run's Vw. Plus: no false NAVD88 warning for a local-datum dam tied to the DEM. Synthetic numbers."""

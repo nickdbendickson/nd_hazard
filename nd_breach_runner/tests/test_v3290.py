@@ -1,7 +1,7 @@
 """3.29.0: the main run's LISFLOOD-FP solver is a choice (ACC stays the default).
 
 Only solvers that write a maximum velocity and honour the arrival-depth patch (inittm_depth)
-can be chosen: ACC, FV2 and MWDG2 (Nick, 2026-11-06). FV1 and DG2 are refused, never swapped
+can be chosen: ACC, FV2 and MWDG2 (PierreD, 2026-11-06). FV1 and DG2 are refused, never swapped
 for another solver. FV2 / MWDG2 are checked on the synthetic channel against the LISFLOOD-FP
 build before the first run; a build without the patch or without velocity stops the run.
 They can be picked with the tools' Solver parameter, the CLI's model.lisflood_solver, the

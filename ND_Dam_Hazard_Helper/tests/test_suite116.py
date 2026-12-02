@@ -435,13 +435,13 @@ def suite116_loss_of_life_waits_for_an_engineer_to_sign_a_rate_table():
 
 @test
 def suite116_a_signed_rate_table_is_used_and_says_who_signed_it():
-    rates = {"signed_off_by": "N. Bendickson", "source": "test",
+    rates = {"signed_off_by": "PierreD", "source": "test",
              "rates": {("high", "under15"): 0.5}}
     est = LO.estimate([{"depth_ft": 20, "velocity_fts": 20, "arrival_min": 1,
                         "pop2amu65": 10}], rates=rates)
     assert est["rates_ok"]
     assert abs(est["fatalities"] - 5.0) < 1e-9
-    assert "N. Bendickson" in est["rates_text"]
+    assert "PierreD" in est["rates_text"]
     both = LO.both_times([{"depth_ft": 5, "velocity_fts": 1, "arrival_min": 10,
                            "pop2amu65": 3, "pop2pmu65": 1}])
     assert both["night"]["par"] == 3.0 and both["day"]["par"] == 1.0

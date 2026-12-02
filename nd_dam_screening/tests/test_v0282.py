@@ -39,7 +39,7 @@ class Proxy(http.server.BaseHTTPRequestHandler):
 srv = http.server.HTTPServer(("127.0.0.1", 0), Proxy)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 S = {"proxyEnabled": "true", "proxyType": "HttpProxy", "proxyHost": "127.0.0.1",
-     "proxyPort": str(srv.server_port), "proxyUser": "nick", "proxyPassword": "pw"}
+     "proxyPort": str(srv.server_port), "proxyUser": "pierred", "proxyPassword": "pw"}
 NP.qgis_settings = lambda: S
 ROOT = tempfile.mkdtemp(prefix="v0282_")
 
@@ -60,7 +60,7 @@ assert ok and seen[-1] == "http://example.invalid/caps", (ok, why)
 print("OK (the preflight's server check)")
 
 assert NP.gdal_options(dd.INDEX_URL) == {"GDAL_HTTP_PROXY": "127.0.0.1:{}".format(srv.server_port),
-                                         "GDAL_HTTP_PROXYUSERPWD": "nick:pw"}
+                                         "GDAL_HTTP_PROXYUSERPWD": "pierred:pw"}
 print("OK (the GDAL options for the tile index)")
 srv.shutdown()
 print("ALL OK")

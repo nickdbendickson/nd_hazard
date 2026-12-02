@@ -32,7 +32,7 @@ different cells (TM 11 practice), rather than cell by cell. The pair can only ke
 zone. Margins come from the same pair.
 
 ### Judgment-zone houses are ND Medium by rule
-Hazard 2.35.0 / Runner 3.27.0 / Screening 0.33.0 (Nick, 2026-10-30). A habitable structure in the
+Hazard 2.35.0 / Runner 3.27.0 / Screening 0.33.0 (PierreD, 2026-10-30). A habitable structure in the
 ACER judgment zone makes the dam **ND Medium by rule** — not probable loss of life, no provisional
 High. High-danger-zone houses are still High. The old behaviour (judgment zone = probable loss of
 life, High) stays as an option, off by default (`ND_JUDGMENT_HIGH` / the Classify checkbox). The

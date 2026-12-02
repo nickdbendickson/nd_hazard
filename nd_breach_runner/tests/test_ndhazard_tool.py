@@ -265,7 +265,7 @@ def ndhazard_tool_chart_method_end_to_end():
         assert js["settings"]["lethality"] == nh.LETHALITY_CHARTS
         # structures
         a = _find(js, "structure", "A")
-        # judgment zone: MEDIUM by rule (Nick 10/30/2026), not 5.3 borderline HIGH
+        # judgment zone: MEDIUM by rule (PierreD 10/30/2026), not 5.3 borderline HIGH
         assert a["level"] == "Medium" and a["zone"] == nh.ZONE_JUDGMENT and not a["borderline"]
         assert "5.3" not in a["section"] and "MEDIUM by rule" in a["reason"]
         assert (a["x"], a["y"]) == (5.0, 75.0)

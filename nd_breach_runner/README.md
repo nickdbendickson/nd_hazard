@@ -766,7 +766,7 @@ unchanged.
   the same table ND Dam Hazard 2.11.0 uses). A screenshot trace of the two figures agrees with the
   table within 0.05 ft (house high line), 0.09 ft (house low line) and 0.02 ft (mobile homes) for
   95 % of its points.
-- Since suite 1.14.1 the file ships signed off by Nicholas Bendickson (2026-10-12): one
+- Since suite 1.14.1 the file ships signed off by the dam safety engineer (2026-10-12): one
   engineer's sign-off is enough (`signed_off_by`, status "digitized"; a second engineer in
   `checked_by` is optional). ND Dam Hazard > Chart sign-off writes a file for another engineer
   and installs it in both plugins. A chart file without a signing engineer still refuses the chart
@@ -1033,7 +1033,7 @@ does (the same module, byte for byte, as the ND dam screening plugin):
   listed as a data gap. Potentially lethal
   -> High: with a 2D model by the ACER TM 11 depth-velocity charts (ND Fig. 5.1 houses, Fig. 5.2
   mobile homes), with a 1D model when deeper than 2 ft. A habitable structure in the chart's
-  **judgment zone is Medium by rule** (Nick, 10/30/2026; the advanced option JUDGMENT_HIGH keeps
+  **judgment zone is Medium by rule** (PierreD, 10/30/2026; the advanced option JUDGMENT_HIGH keeps
   the old rule, judgment zone -> High under 5.3). A point within the digitizing tolerance of a
   higher zone or beyond the chart's axes takes the higher class (5.3). Inundated at any depth -> at least
   Medium (economic loss, 5.2.2; the policy leaves low vs medium to the Engineer, the tool says
@@ -1055,7 +1055,7 @@ does (the same module, byte for byte, as the ND dam screening plugin):
 
 Sampling: a point takes its raster cell; a polygon the deepest cell whose centre is inside it
 (the centroid's cell for a footprint smaller than a cell), with the **maximum velocity over
-the footprint's wet cells**, even from another cell (TM 11 practice, Nick 2026-11-01: peak depth
+the footprint's wet cells**, even from another cell (TM 11 practice, PierreD 2026-11-01: peak depth
 with peak velocity; the velocity at the deepest cell is in the GeoJSON for information); a
 multipoint takes its deepest point with the maximum velocity over its wet points;
 a line is sampled every half cell and takes its deepest sample. Depth and velocity maxima may
@@ -1064,8 +1064,7 @@ when not chosen (NSI `OCCTYPE`, USA Structures `OCC_CLS` / `PRIM_OCC`, `AADT`, T
 FRA `PASSNGR` with codes A, B, C by default, NID `NIDID` / `HAZARD`); the log lists the fields
 used.
 
-**The charts are signed off.** `core/acer_tm11_charts.json` ships signed off by Nicholas
-Bendickson (2026-10-12), so the chart method runs by default. A chart file of your own must
+**The charts are signed off.** `core/acer_tm11_charts.json` ships signed off by the dam safety engineer (2026-10-12), so the chart method runs by default. A chart file of your own must
 record the engineer who signed it off (one engineer is enough; ND Dam Hazard > Chart sign-off
 writes one and installs it here and in the Screening); without that the tool stops with a
 message and offers the conservative method (every inundated habitable structure counted as
