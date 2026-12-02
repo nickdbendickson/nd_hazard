@@ -47,7 +47,7 @@ TOOLS = (
      "Writes the ACER TM 11 chart file the Runner and Screening read, from this plugin's "
      "curves, with overlays on your scans of Figs 2 and 3, signed off by the engineer named "
      "(one is enough; a second checker is optional) and installed in both plugins. They ship "
-     "with the file signed off by Nicholas Bendickson (2026-10-12)."),
+     "with the file signed off by the dam safety engineer (2026-10-12)."),
     ("suite_review_btn", "Review a package...", "reviewpackage",
      "Reviewer's view of a submittal package: every file against MANIFEST.csv, the model "
      "chain, optional reproduction and a checklist. Nothing is written into the package."),

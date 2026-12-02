@@ -232,7 +232,7 @@ def governing_summary(c, limit=FIELD_MAX):
 # ------------------------------------------------------------------ sampling (nd_hazard's)
 def _peak_dv(best, vmax, wet_any):
     """Finish a point / polygon sample: velocity = the peak over the wet points / cells, and
-    dv = peak depth x peak wet velocity (Nick, 2026-11-01), whether or not a dv raster was
+    dv = peak depth x peak wet velocity (PierreD, 2026-11-01), whether or not a dv raster was
     given, so the Feinberg DV test sees the same pair as the TM 11 charts. Unknown
     velocity -> dv None."""
     if best is None:
@@ -274,7 +274,7 @@ class Grid:
         Velocity None = unknown."""
         best = None
         if kind == "point":
-            # TM 11 practice (Nick, 2026-11-01, option C): a multipoint classifies on its
+            # TM 11 practice (PierreD, 2026-11-01, option C): a multipoint classifies on its
             # deepest point with the peak velocity over its wet points, even from different
             # points; dv is that peak depth x peak velocity (_peak_dv)
             vmax, wet_any = None, False
@@ -290,7 +290,7 @@ class Grid:
                     best = {"depth_m": d, "vel_ms": v, "x": x, "y": y, "how": "point"}
             return _peak_dv(best, vmax, wet_any)
         if kind == "polygon":
-            # TM 11 practice (Nick, 2026-11-01, option C): peak depth and peak velocity over
+            # TM 11 practice (PierreD, 2026-11-01, option C): peak depth and peak velocity over
             # the wet cells of all parts, even from different cells (reverts db9c665); dv is
             # that peak depth x peak velocity (_peak_dv)
             vmax, wet_any = None, False
@@ -399,7 +399,7 @@ def classify_nd(structures=(), roads=(), railroads=(), method=nh.LETHALITY_CHART
     """Classify one dam through nd_hazard.classify.
 
     judgment_zone_high: the old option - a habitable structure in the ACER judgment zone counts
-    as potentially lethal (HIGH). Off (default, Nick 10/30/2026): MEDIUM by rule.
+    as potentially lethal (HIGH). Off (default, PierreD 10/30/2026): MEDIUM by rule.
 
     structures: dicts {id, depth_m, vel_ms (None = unknown), dv_m2s, mobile, habitable, x, y};
     roads: dicts {id, depth_m, aadt, road_class, name, sole_access, x, y}; railroads: dicts

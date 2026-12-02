@@ -121,10 +121,10 @@ GRID_SPREAD_WARN_MIN_AC = 1000.0   # skip small floods (a finer grid changes lit
 GRID_SPREAD_WARN_MEDIAN_FT = 1.0   # the wide-shallow signature: median wet depth at or below this
 # 3.28.0: the signature no longer only warns: with RunSettings.grid_refine on (the default) the
 # run is repeated on the same domain at GRID_REFINE_CELL_M, which becomes the record, and at
-# GRID_CHECK_CELL_M as a convergence check (DWR-2801: 10 m is the record cell Nick chose, 5 m
+# GRID_CHECK_CELL_M as a convergence check (DWR-2801: 10 m is the record cell PierreD chose, 5 m
 # the check; ACER TM 11 lives GROW as the grid refines, so the coarse run understates them).
 GRID_REFINE_CELL_M = 10.0
-GRID_CHECK_CELL_M = 0.0           # check run OFF by default (Nick, 2026-11-06): on DWR-2801
+GRID_CHECK_CELL_M = 0.0           # check run OFF by default (PierreD, 2026-11-06): on DWR-2801
 GRID_CHECK_SUGGESTED_M = 5.0      # a 5 m check of a 10.5 M-cell domain took ~14 h; set 5 to opt in
 GRID_CHECK_MAX_CELLS = 40e6        # skip the check run when its grid would be larger than this
 GRID_CHECK_DIFF_PCT = 25.0         # warn when the check's flooded area differs by more than this
@@ -404,7 +404,7 @@ _SOLVER_CHECKED = {}
 
 def _check_solver(st, model_dir, log=None):
     """3.29.0: the main run's solver must be one that writes the maximum velocity and honours
-    the arrival-depth patch (inittm_depth): ACC, FV2 or MWDG2 (Nick, 2026-11-06). A bad name in
+    the arrival-depth patch (inittm_depth): ACC, FV2 or MWDG2 (PierreD, 2026-11-06). A bad name in
     NDBREACH_LISFLOOD_SOLVER, a solver other than ACC on the built-in engine, or a LISFLOOD-FP
     build that does not give FV2 / MWDG2 a velocity and a patched arrival time stops the run
     here - it never falls back to another solver. FV2 / MWDG2 are tried once per executable on
@@ -1027,7 +1027,7 @@ def _run_dam_once(dam, dam_xy, st, terrain_src, writer, out_folder, inflow_xy=No
     tol_m = st.edge_tolerance_ft * FT
     cs = st.cell_size_m
 
-    # 3.27.9: terrain-aware grid default on flat section-road plains (DWR-2801 / Nick).
+    # 3.27.9: terrain-aware grid default on flat section-road plains (DWR-2801 / PierreD).
     # Classify a coarse DEM window around the dam; record report["terrain_grid"]; warn when
     # the cell is coarser than 10 m on a flat plain. Does not change the run's cell.
     try:

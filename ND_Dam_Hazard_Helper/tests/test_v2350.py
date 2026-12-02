@@ -1,8 +1,8 @@
-"""v2.35.0 (Nick, 10/30/2026): "any house in the judgement zone should be automatically
+"""v2.35.0 (PierreD, 10/30/2026): "any house in the judgement zone should be automatically
 labeled as medium hazard". A habitable structure in the ACER judgment zone makes the dam ND
 MEDIUM by rule - not probable loss of life, not a provisional High. Houses in the high danger
 zone still make it High. TM 11 is not changed. The old setting (judgment zone counted as
-probable loss of life, High) stays as an option that is off by default (Nick decided).
+probable loss of life, High) stays as an option that is off by default (PierreD decided).
 Synthetic structures only (the depth / velocity of the two review houses; no DWR data, no
 rasters).
 

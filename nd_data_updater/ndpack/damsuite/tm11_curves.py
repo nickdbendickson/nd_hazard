@@ -40,7 +40,7 @@ STATED_ACCURACY_FT = 0.06
 # The engineer's sign-off of the chart file (release 1.18.1, 2026-10-12): one engineer is enough;
 # a second checker may be recorded but is not required. The shipped acer_tm11_charts.json of the
 # Breach Runner and the Screening is default_chart_file(), so the chart method runs out of the box.
-SIGNED_OFF_BY = "Nicholas Bendickson"
+SIGNED_OFF_BY = "Dam safety engineer"
 SIGNED_OFF_ON = "2026-10-12"
 ALIASES = {"houses": "house", "found": "house", "foundation": "house", "house_on_foundation": "house",
            "mobile_home": "mobile", "mobile_homes": "mobile", "mh": "mobile"}

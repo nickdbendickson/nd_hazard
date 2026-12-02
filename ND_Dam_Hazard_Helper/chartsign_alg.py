@@ -53,7 +53,7 @@ class ChartSignOffAlgorithm(QgsProcessingAlgorithm):
                 "'not digitized' and the other tools refuse the chart method. With 'Install in "
                 "the plugins' the signed-off file replaces core/acer_tm11_charts.json of the "
                 "installed Runner and Screening, so their chart method uses it at once. The "
-                "plugins ship with the file signed off by Nicholas Bendickson (2026-10-12).\n\n"
+                "plugins ship with the file signed off by the dam safety engineer (2026-10-12).\n\n"
                 "To check the curves against the printed figures, give a scan (PNG / JPEG) of "
                 "TM 11 Figure 2 and / or 3 and a calibration: two or more reference points "
                 "'x_px, y_px = velocity_ft/s, depth_ft' separated by ';' (two points: the axes "

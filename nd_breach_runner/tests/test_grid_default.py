@@ -3,7 +3,7 @@
 On flat plains (low DEM relief and gentle slope) the Runner starts at 10 m, with
 5 m offered when the engineer can afford the run time. Coarser cells (20-30 m)
 over-spread: DWR-2801 vs DSS-WISE wet at >=0.5 ft scored CSI 0.36 / 0.43 / 0.57
-at 20 / 10 / 5 m (Claude pack 2026-11-03; Docs & QA compare; Nick "Do that").
+at 20 / 10 / 5 m (Claude pack 2026-11-03; Docs & QA compare; PierreD "Do that").
 
 Pure unit tests of elev_stats / classify_terrain / default selection / warning.
 No DEM files, no model runs.

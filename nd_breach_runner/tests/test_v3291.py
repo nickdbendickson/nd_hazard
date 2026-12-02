@@ -1,5 +1,5 @@
 """3.29.1: the HEC-RAS breach plan defaults to piping with Froehlich (2008) values
-(Nick, 2026-11-06). A run with no failure mode (TR-60, a user hydrograph, older runs) writes
+(PierreD, 2026-11-06). A run with no failure mode (TR-60, a user hydrograph, older runs) writes
 Breach Geom field 6 True with a piping elevation; Froehlich (2008) piping (K0 1.0, z 0.7)
 fills a missing width / side slope / formation time; piping coefficient 0.5 and the initial
 piping elevation half way up the breach. Only an explicit 'overtopping' writes False.

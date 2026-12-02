@@ -8,7 +8,7 @@ the channels.
 
 Evidence (DWR-2801 Absaraka, Claude Runner pack 2026-11-03; Docs & QA compare
 2026-11-04): on a fixed domain vs DSS-WISE wet at >=0.5 ft, CSI went
-0.36 -> 0.43 -> 0.57 as the cell went 20 -> 10 -> 5 m. Nick (Docs & QA chat,
+0.36 -> 0.43 -> 0.57 as the cell went 20 -> 10 -> 5 m. PierreD (Docs & QA chat,
 2026-11-04): adopt 10 m on flat section-road plains, with 5 m when time allows.
 
 Other terrain keeps the existing 10 m starting value. Setting keys (CELL /

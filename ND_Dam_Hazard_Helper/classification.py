@@ -52,7 +52,7 @@ def classify_nd(structs, roads, rails, judgment_as_probable=False, one_d=False,
     (no structure layer was given or downloaded) shows the structure rows as "not evaluated"
     instead of "not met" and marks the class incomplete.
 
-    2.35.0 (Nick, 10/30/2026): a habitable structure in the ACER judgment zone makes the dam
+    2.35.0 (PierreD, 10/30/2026): a habitable structure in the ACER judgment zone makes the dam
     MEDIUM by rule - not probable loss of life, not a provisional High. `judgment_as_probable`
     True is the old conservative option (judgment zone counted as probable loss of life,
     HIGH); it is kept as a non-default option."""

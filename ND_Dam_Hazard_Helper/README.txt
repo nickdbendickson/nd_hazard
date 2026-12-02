@@ -1026,7 +1026,7 @@ ND CRITERIA APPLIED (REG_05.2026, effective 04/01/2026, Section 5.2)
   2.35.0); Interstates or roads with AADT > 2,000 overtopped at any depth;
   passenger rail or freight lines with >= 10 trains/day.
 - MEDIUM: any habitable structure in the ACER judgment zone, by rule
-  (Nick, 10/30/2026: not probable loss of life, no provisional HIGH);
+  (PierreD, 10/30/2026: not probable loss of life, no provisional HIGH);
   habitable structures inundated to any degree; US/State highways
   or roads with AADT 500-2,000; any railroad; lifeline facilities.
 - LOW: otherwise (private roads, AADT < 500, uninhabited buildings).

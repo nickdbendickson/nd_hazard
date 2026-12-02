@@ -1452,7 +1452,7 @@ def breach_values(dam, params, units, crest_length_u):
         tf = p.get("rise_time_hr") or 1.0
         notes.append("The breach method gives no formation time; {:.2f} h (the plugin's "
                      "hydrograph rise) was used.".format(tf))
-    # 3.29.1 (Nick, 2026-11-06): piping unless the run says overtopping (TR-60, a user
+    # 3.29.1 (PierreD, 2026-11-06): piping unless the run says overtopping (TR-60, a user
     # hydrograph and older runs give no failure mode); Froehlich (2008) values fill the gaps
     mode = str(p.get("failure_mode") or "piping").lower()
     piping = mode == "piping"

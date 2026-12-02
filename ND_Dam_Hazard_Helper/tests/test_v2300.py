@@ -190,7 +190,7 @@ def the_five_items_nearest_a_boundary_say_what_would_flip_each_one():
     # the judgment zone counts as probable loss of life, so leaving HIGH means getting below
     # the JUDGMENT boundary (margin_judg), not just out of the high-danger zone
     assert "depth -3.00 ft" in carry["change"] and carry["to_class"] == "Medium"
-    # 2.35.0 default (Nick): a judgment-zone house is MEDIUM by rule, so the boundary that
+    # 2.35.0 default (PierreD): a judgment-zone house is MEDIUM by rule, so the boundary that
     # flips a house is the ACER HIGH-danger line (margin_high) both ways
     d_rows = [r for r in WI.candidates(_structs(), nd=_absaraka_nd()) if r["kind"] == "structure"]
     d_up = [r for r in d_rows if r["direction"] == WI.UP]

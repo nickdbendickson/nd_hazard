@@ -263,11 +263,11 @@ def breach_parameter_rows(dam, params, peak_cfs=None):
     if b_bottom is None and avg is not None and z is not None:
         b_bottom = max(0.0, float(avg) - float(z) * hb)
     tf = p.get("formation_time_hr")
-    # 3.16.1 (Nick, 2026-11-06): the HEC-RAS breach defaults to piping, Froehlich (2008)
+    # 3.16.1 (PierreD, 2026-11-06): the HEC-RAS breach defaults to piping, Froehlich (2008)
     mode_given = bool(p.get("failure_mode"))
     mode = str(p.get("failure_mode") or "piping").lower()
     f08 = None
-    # 3.29.2 (Nick, 2026-11-06 1:17 PM): Froehlich (2008) piping always overwrites the run's
+    # 3.29.2 (PierreD, 2026-11-06 1:17 PM): Froehlich (2008) piping always overwrites the run's
     # width / side slopes / formation time (also MLM or Froehlich 1995 values);
     # breach_f2008 = 'fill_missing' (opt-in) only fills what the run lacks
     policy = str(p.get("breach_f2008") or F08_OVERWRITE).strip().lower()

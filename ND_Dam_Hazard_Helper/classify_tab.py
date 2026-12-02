@@ -85,7 +85,7 @@ class ClassificationTabMixin(object):
         lay.addWidget(self.advanced_check)
         crit = QGroupBox("1. Criteria (advanced - ND defaults)")
         cform = QFormLayout()
-        # 2.35.0 (Nick, 10/30/2026): an ACER judgment-zone house makes the dam MEDIUM by
+        # 2.35.0 (PierreD, 10/30/2026): an ACER judgment-zone house makes the dam MEDIUM by
         # rule. The old setting stays as an option, off by default; the TM 11 tick keeps its
         # meaning for lives in jeopardy only.
         self.nd_judgment_check = QCheckBox(

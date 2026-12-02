@@ -1,5 +1,5 @@
 """2.28.1: the chart sign-off needs one engineer, and the suite ships the chart file signed off
-by Nicholas Bendickson (damsuite.tm11_curves.default_chart_file).
+by Dam safety engineer (damsuite.tm11_curves.default_chart_file).
 Run: python3 -m ND_Dam_Hazard_Helper.tests.run_tests (from the folder above the plugin)."""
 import json
 import os
@@ -21,9 +21,9 @@ from ND_Dam_Hazard_Helper.damsuite import tm11_curves as tm  # noqa: E402
 def default_chart_file_is_signed_off_by_the_engineer():
     d = tm.default_chart_file()
     assert d["status"] == "digitized"
-    assert d["signed_off_by"] == "Nicholas Bendickson" == d["digitized_by"] == tm.SIGNED_OFF_BY
+    assert d["signed_off_by"] == "Dam safety engineer" == d["digitized_by"] == tm.SIGNED_OFF_BY
     assert d["signed_off_on"] == "2026-10-12" == tm.SIGNED_OFF_ON and d["checked_by"] == ""
-    assert "Signed off by Nicholas Bendickson on 2026-10-12" in d["notes"]
+    assert "Signed off by Dam safety engineer on 2026-10-12" in d["notes"]
     assert set(d["charts"]) == {"house", "mobile"}
     assert tm.chart_file()["status"] == "not digitized"              # nobody named
     assert tm.chart_file(checked_by="A. Engineer")["status"] == "digitized"
@@ -64,7 +64,7 @@ def sibling_plugins_ship_the_default_chart_file():
         if not os.path.isfile(p):
             continue                                   # only when installed next to this plugin
         j = json.load(open(p, encoding="utf-8"))
-        assert j["status"] == "digitized" and j["signed_off_by"] == "Nicholas Bendickson", p
+        assert j["status"] == "digitized" and j["signed_off_by"] == "Dam safety engineer", p
         assert j["charts"] == tm.default_chart_file()["charts"], p
         found += 1
     print("sibling chart files checked: {}".format(found))

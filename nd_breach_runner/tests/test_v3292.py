@@ -1,4 +1,4 @@
-"""3.29.2 (Nick, 2026-11-06 1:17 PM): Froehlich (2008) piping always replaces the run's breach
+"""3.29.2 (PierreD, 2026-11-06 1:17 PM): Froehlich (2008) piping always replaces the run's breach
 width / side slopes / formation time in the HEC-RAS plan (breach_f2008 'fill_missing' is the
 opt-in old behaviour); the breach equations use Vw = the maximum storage (DWR MAX_STORAGE),
 the elevation-volume curve at the starting pool is a warning check only. Synthetic numbers."""

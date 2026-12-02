@@ -62,7 +62,7 @@ def nd_hazard_structures_follow_5_2_1_1_and_5_3():
     c = nh.classify([S("a", 1.0, 1.0)], charts=cs)
     assert c.hazard_class == nh.MEDIUM and c.governing[0].section == "5.2.2"
     assert any("Engineer" in n for n in c.notes)
-    # 1.1.1 (Nick): a habitable structure in the judgment zone is MEDIUM by rule
+    # 1.1.1 (PierreD): a habitable structure in the judgment zone is MEDIUM by rule
     c = nh.classify([S("a", 1.0, 1.0), S("b", 4.0, 1.0)], charts=cs)
     assert c.hazard_class == nh.MEDIUM and not c.borderline_raised
     assert c.counts["judgment_zone"] == 1 and c.counts["habitable_lethal"] == 0
@@ -288,8 +288,8 @@ def nd_hazard_charts_need_a_signing_engineer():
 def nd_hazard_shipped_charts_are_signed_off():
     from nd_breach_runner.damsuite import tm11_curves as tm
     cs = nh.load_charts()                         # the file shipped with the plugin
-    assert cs.ready and cs.status == "digitized" and cs.signer == "Nicholas Bendickson"
-    assert cs.signed_on == "2026-10-12" and cs.info()["signed_off_by"] == "Nicholas Bendickson"
+    assert cs.ready and cs.status == "digitized" and cs.signer == "Dam safety engineer"
+    assert cs.signed_on == "2026-10-12" and cs.info()["signed_off_by"] == "Dam safety engineer"
     names = {tm.LOW: nh.ZONE_LOW, tm.JUDGMENT: nh.ZONE_JUDGMENT, tm.HIGH: nh.ZONE_HIGH}
     n = 0
     for kind, key in (("house", nh.CHART_HOUSE), ("mobile", nh.CHART_MOBILE)):
@@ -332,7 +332,7 @@ def nd_hazard_sampling_matches_the_runner_tool():
         dd, vv, _how = nh.sample_footprint(d, v, 100.0, 700.0, 10.0, ring, 0.1)
         assert abs(a["depth_ft"] - dd) < 1e-9, (a, dd)
         assert (a["vel_fts"] is None and vv is None) or abs(a["vel_fts"] - vv) < 1e-9, (a, vv)
-    # TM 11 practice (Nick, 2026-11-01, option C): peak depth and peak velocity over the wet
+    # TM 11 practice (PierreD, 2026-11-01, option C): peak depth and peak velocity over the wet
     # cells, even from different cells - every tool classifies on the pair
     d2 = np.zeros((3, 3)); v2 = np.zeros((3, 3))
     d2[1, 0], v2[1, 0] = 3.0, 1.0          # deepest cell, slow
