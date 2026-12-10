@@ -3,7 +3,7 @@
 **This repository is frozen.** Development of the North Dakota dam-safety QGIS plugin suite
 continues in one place:
 
-> **https://github.com/nickdbendickson/dAmIt_Plugins** (the `DamSafety_*` plugins, formerly `DWR_Plugins`)
+> **https://github.com/nickdbendickson/DWR_Plugins** (the `DamSafety_*` plugins)
 
 The two repositories were forks of the same suite (same `damsuite/` shared package, same tools, the
 same fixes applied twice). Keeping both meant every change had to land in both and, as the Oct‑15
@@ -13,7 +13,7 @@ for reference and for anyone who still has the ND set installed.
 
 ## What is here
 
-| Plugin (last version) | Successor in dAmIt_Plugins |
+| Plugin (last version) | Successor in DWR_Plugins |
 |---|---|
 | ND Dam Hazard Classification Helper 2.35.19 | DamSafety Hazard |
 | ND Dam Breach Runner 3.29.7 | DamSafety Runner |
@@ -37,11 +37,11 @@ The Helper stays 2.35.19.
 - It keeps working as installed; nothing here is removed.
 - The ND and DamSafety sets register the same Processing ids, so keep them in **separate QGIS
   profiles** (as the release notes say) while you move over.
-- To move over: install the DamSafety plugins from the dAmIt_Plugins releases (or its QGIS plugin
+- To move over: install the DamSafety plugins from the DWR_Plugins releases (or its QGIS plugin
   repository once published), point DamSafety Setup at the same suite data folder, and your dam
   folders, offline packs and `dam.json` files are read as before (the pack format and `dam.json`
   schema are shared).
-- Bugs and requests go to the dAmIt_Plugins issue tracker, not here.
+- Bugs and requests go to the DWR_Plugins issue tracker, not here.
 
 ## Developers
 
