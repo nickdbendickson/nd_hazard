@@ -584,5 +584,5 @@ changelog=2.35.19 (2026-11-08; audit (correctness, batch 2): H19 - a multi-breac
 tags=dam,hazard,flood,inundation,acer,usbr,consolidation,nsi,fema,dss-wise,consequences,loss of life,processing
 category=Plugins
 experimental=False
-deprecated=False
+deprecated=True
 hasProcessingProvider=yes
