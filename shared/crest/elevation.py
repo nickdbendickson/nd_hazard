@@ -7,8 +7,6 @@ crest_band_m         half-width of the elevation band that counts as crest
 embankment_crest     nearest ground within the crest band (DWR terrain.py)
 crest_near           highest ground within tolerance of the top of dam (nd terrain.py)
 """
-import math
-
 import numpy as np
 
 FT_M = 0.3048
