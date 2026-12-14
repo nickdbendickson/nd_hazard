@@ -21,6 +21,9 @@ on:
       - "tools/hecras_*"
       - ".github/workflows/hecras-smoke.yml"
 
+permissions:
+  contents: read
+
 concurrency:
   group: hecras-smoke-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -36,7 +39,7 @@ jobs:
       DISPLAY: ":77"
       HECRAS_SETUP_URL: https://github.com/HydrologicEngineeringCenter/hec-downloads/releases/download/1.0.33/HEC-RAS_66_Setup.exe
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Wine, winetricks, Xvfb and the Python packages
         run: |
@@ -51,7 +54,7 @@ jobs:
 
       - name: Restore the Wine prefix (HEC-RAS 6.6 + .NET 4.8)
         id: prefix
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: /home/runner/pfx64
           key: hecras66-dotnet48-wine9-ubuntu2404-v1
@@ -73,7 +76,7 @@ jobs:
 
       - name: Keep the model and the HEC-RAS log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hecras-smoke-model
           path: |
