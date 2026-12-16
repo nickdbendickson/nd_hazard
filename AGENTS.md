@@ -4,7 +4,7 @@ Shared rules for every coding agent in this repo (Claude Code, the Grok terminal
 
 ## What this is
 
-**This repository is frozen.** It is the archived `nd_*` fork of the North Dakota dam-safety QGIS suite, kept for reference. Development continues in `DWR_Plugins`. Don't start new work here; make the change in `DWR_Plugins` unless Nick asks for a fix in this repo specifically.
+**This repository is frozen.** It is the archived `nd_*` fork of the North Dakota dam-safety QGIS suite, kept for reference. Development continues in `DWR_Plugins`. Don't start new work here; make the change in `DWR_Plugins` unless PierreD asks for a fix in this repo specifically.
 
 ## Build and test
 
@@ -13,7 +13,7 @@ Shared rules for every coding agent in this repo (Claude Code, the Grok terminal
 
 ## Branches and pull requests
 
-- Never commit to `main` or push to it. Every change lands through a pull request that Nick reviews. Don't merge pull requests yourself.
+- Never commit to `main` or push to it. Every change lands through a pull request that PierreD reviews. Don't merge pull requests yourself.
 - The folder you are working in picks your branch prefix:
   - `C:\Workspaces\agents\claude\...` uses `claude/<task>`
   - `C:\Workspaces\agents\grok-bot\...` uses `grok-bot/<task>`
