@@ -57,7 +57,7 @@ from . import vdatum_run as vdrun
 from .units import FT, MILE, ACFT, CFS, ARRIVAL_DEPTH_FT
 from ..damsuite import solvegate as SG
 
-VERSION_FALLBACK = "3.29.8"       # when metadata.txt cannot be read
+VERSION_FALLBACK = "3.29.9"       # when metadata.txt cannot be read
 
 
 def metadata_version(fallback=VERSION_FALLBACK):
