@@ -234,11 +234,16 @@ def apply(dam, st, lon, lat, stated=None, override=None, top_is_dem=False, log=N
                 "before using this run.".format(", ".join(band)))
         if not rec.get("fields"):
             # no dam elevation in this run (top of dam from the DEM, no flood elevations):
-            # nothing to shift, so no "NGVD29 assumed" warning
+            # nothing to shift, so no "NGVD29 assumed" warning. The run's elevations ARE
+            # NAVD88 (the DEM's), so the record says so: a source_datum of NGVD29 here made
+            # hecras_model warn "the run's elevations were not shifted to NAVD88" and the
+            # summary say "Source datum: NGVD29 (NOT STATED - assumed)" for every run whose
+            # top of dam is estimated from the DEM (review of 3.29.9, finding 4; DamSafety
+            # Runner's vdatum_run / hecras_model share that record and consumer)
             rec["warnings"] = [w for w in rec.get("warnings") or []
                                if "assumed" not in w and "could not be converted" not in w]
-            rec["applied"] = False
-            rec["method"] = "none (no dam elevation given: all from the NAVD88 DEM)"
+            rec.update(applied=False, source_datum=VD.NAVD88, how="DEM",
+                       method="none (no dam elevation given: all from the NAVD88 DEM)")
         st.vertical_datum = rec
         for line in VD.summary_lines(rec):
             log("Elevation datum: " + line)

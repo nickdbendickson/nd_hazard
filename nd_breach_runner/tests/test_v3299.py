@@ -382,3 +382,62 @@ def v3299_a_case_run_from_settings_copied_before_the_base_run_keeps_the_record()
         assert rep["vertical_datum"]["applied"] is True and abs(rep["dam"]["top_of_dam_ft"] - top) < 1e-6
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_a_dem_top_run_records_navd88_and_the_hecras_notes_do_not_warn():
+    """Review finding 4: the record of a run with no dam elevation to shift (top of dam from the
+    DEM) kept source_datum NGVD29 with applied False, so hecras_model said "WARNING: the run's
+    elevations were not shifted to NAVD88" and the summary "Source datum: NGVD29 (NOT STATED -
+    assumed)" for the most common run. The elevations are the DEM's: the record says NAVD88."""
+    import os
+    import shutil
+    from nd_breach_runner.core import hecras_model as hm
+    from nd_breach_runner.damsuite import vdatum as VD
+    from nd_breach_runner.tests.test_v320 import _dam, _tmp
+    d = _tmp()
+    try:
+        _, rep, _ = _datum_run(os.path.join(d, "T1"), dam=_dam(top_of_dam_ft=None),
+                               dam_record={"read": [], "point": dict(POINT)})
+        vd = rep["vertical_datum"]
+        assert vd["applied"] is False and vd["source_datum"] == "NAVD88" and vd["how"] == "DEM", vd
+        assert vd["method"].startswith("none (no dam elevation given") and vd["fields"] == {}
+        _, _, _, notes = hm.breach_values(_dam(), {"vertical_datum": vd}, hm.Units(False), 2000.0)
+        assert not any("not shifted" in n or "NOT tied" in n for n in notes), notes
+        assert "Source datum: NAVD88 (DEM)" in VD.summary_lines(vd)[0], VD.summary_lines(vd)
+        # the same when a datum was stated but applies to nothing
+        _, rep, _ = _datum_run(os.path.join(d, "T2"), dam=_dam(top_of_dam_ft=None),
+                               elev_datum_stated="NGVD29 ft",
+                               dam_record={"read": [], "point": dict(POINT)})
+        vd = rep["vertical_datum"]
+        assert vd["source_datum"] == "NAVD88" and vd["stated"] == "NGVD29 ft", vd
+        assert not any("NGVD29" in w for w in rep["warnings"]), rep["warnings"]
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_hecras_notes_say_a_local_datum_was_not_tied_when_it_was_not():
+    """Review finding 5: for a local record the HEC-RAS note said the local datum "was tied to
+    the NAVD88 DEM (DEM)", but this release has no DEM tie (vdatum_run.NO_TIE) - the local
+    values are used as given and flagged. The note now warns; a tied record (DamSafety's,
+    or an older run's without "tie") keeps the old wording."""
+    from nd_breach_runner.core import hecras_model as hm, vdatum_run as vdrun, workflow
+    from nd_breach_runner.tests.test_v320 import _dam
+    st = workflow.RunSettings()
+    st.elev_datum_stated = "local"
+    dam = _dam(top_of_dam_ft=1850.0, pmf_max_wse_ft=1855.0)
+    rec = vdrun.apply(dam, st, POINT["lon"], POINT["lat"], top_is_dem=True)
+    assert rec.get("local") is True and str(rec.get("tie", "")).startswith("not applied")
+    assert dam.pmf_max_wse_ft == 1855.0                           # as given, not converted
+    _, _, _, notes = hm.breach_values(_dam(), {"vertical_datum": vdrun.VD.public(rec)},
+                                      hm.Units(False), 2000.0)
+    assert any(n.startswith("WARNING: the dam's local datum was NOT tied") for n in notes), notes
+    assert not any("was tied to the NAVD88 DEM" in n for n in notes), notes
+    tied = {"applied": False, "local": True, "source_datum": "local", "method": "DEM",
+            "tie": "done", "local_offset_ft": 1.2}
+    _, _, _, notes = hm.breach_values(_dam(), {"vertical_datum": tied}, hm.Units(False), 2000.0)
+    assert any("local datum was tied to the NAVD88 DEM" in n for n in notes), notes
+    review = dict(tied, tie="review", review=True, review_reason="no DEM crest")
+    _, _, _, notes = hm.breach_values(_dam(), {"vertical_datum": review}, hm.Units(False), 2000.0)
+    assert any("NOT tied to the NAVD88 DEM (no DEM crest)" in n for n in notes), notes
