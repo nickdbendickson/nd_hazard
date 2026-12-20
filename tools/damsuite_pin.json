@@ -14,7 +14,7 @@
   "hydro3dhp.py": "91194121fb4eb7b2521aaf382208ea3105ad527d4cb2e2794dae0d48a4d662a6",
   "keepawake.py": "f52be4fcdbb1543de1301e496c1d07a5ad64567441e5031090309076cd9cc49b",
   "layout.py": "0b7302c2cf025edf54ca70b2e667a7bb57a9bbc49b0f40d17d9b14d0497a263f",
-  "loss.py": "40b2fa87604863b944ec9cfc70ec2dc41683dbd7bedb286b56e164f1fb0cb070",
+  "loss.py": "c9e3d863255a2198c18a67ad76e67f0f1bd8fad3308526be542e53e62122b350",
   "midcrest.py": "d0190711a9eccec84a4c93a1f3453a1cdd54d21b2726eb807b64786dec7f6641",
   "netproxy.py": "ba09fe4098331bb7c2bda889793ff9d7d82f5fad274b1cfbaa53d16eb6435128",
   "nodata_sample.py": "0711dba727213564e03183ba34bfcdf7749d910f442b06f94bd4db25786814d4",
@@ -56,6 +56,6 @@
   "versions.py"
  ],
  "pin": "damsuite-pin-v10",
- "pin_sha256": "8e4b0695d92e2c8b4797cd634469871cbf938363188f1f2bad3830b632ad4a9a",
- "source": "nickdbendickson/DWR_Plugins : DamSafety_Core/damsuite (nd_hazard catch-up 2026-12-01, tm11_curves + nodata_sample only); v10: maintainer named by handle, chart sign-off by role (comments/strings only)"
+ "pin_sha256": "cc22659e8e00254f328f072b9f4d3e7caa302cc9c33cd52b62f83ae2f79ea41c",
+ "source": "nickdbendickson/DWR_Plugins : DamSafety_Core/damsuite (nd_hazard catch-up 2026-12-01, tm11_curves + nodata_sample only); v10: maintainer named by handle, chart sign-off by role (comments/strings only); nd-local fix (2026-12-20, audit #102): loss.py estimate() leaves the fatality total None when a signed-off rate table lacks a cell - the same defect is in DWR_Plugins DamSafety_Core/damsuite/loss.py and the pin advances when it is fixed there"
 }
