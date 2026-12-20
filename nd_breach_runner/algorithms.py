@@ -300,6 +300,13 @@ class _Base(QgsProcessingAlgorithm):
         return type(self)()
 
     # -- parameter helpers ------------------------------------------------------
+    def add_datum_param(self):
+        """3.29.9: ELEV_DATUM, the source datum of the dam elevations (core/vdatum_run.py), as
+        DamSafety Runner's."""
+        self.addParameter(QgsProcessingParameterEnum(
+            "ELEV_DATUM", "Vertical datum of the dam elevations (top of dam, pools, spillway, "
+            "breach bottom; the DEM is NAVD88)", [d[1] for d in ELEV_DATUMS], defaultValue=0))
+
     def _num(self, name, desc, default=None, optional=False, minimum=None, maximum=None,
              integer=False, advanced=False):
         p = QgsProcessingParameterNumber(name, desc, NUM_INT if integer else NUM_DOUBLE,
@@ -561,6 +568,7 @@ class _Base(QgsProcessingAlgorithm):
             "DEM_RESAMPLE", "DEM resampling onto the model grid (Automatic = the {} "
             "environment variable, else {})".format(gdal_io.ENV_RESAMPLE, gdal_io.DEFAULT_RESAMPLE),
             [DEM_RESAMPLE_AUTO] + list(gdal_io.RESAMPLE_METHODS), defaultValue=0, optional=True)))
+        self.add_datum_param()                                        # 3.29.9
         self.addParameter(QgsProcessingParameterEnum("TIER", "Models",
                                                      [t[1] for t in TIERS], defaultValue=0))
         self._bool("FORCE_ANUGA", "Force ANUGA: final results come from ANUGA even when "
@@ -769,6 +777,10 @@ class _Base(QgsProcessingAlgorithm):
         st.planning_cell_m = max(30.0, st.cell_size_m)
         st.allow_unpatched = str(_setting(SET_ALLOW_UNPATCHED, False)).lower() in (
             "true", "1", "yes", "on")
+        if self.parameterDefinition("ELEV_DATUM") is not None and \
+                parameters.get("ELEV_DATUM") not in (None, ""):               # 3.29.9
+            st.elev_datum = ELEV_DATUMS[min(len(ELEV_DATUMS) - 1, max(0, self.parameterAsEnum(
+                parameters, "ELEV_DATUM", context)))][0]
         if self.parameterDefinition("PIPE_FRACTION") is not None:
             st.overrides = brmod.BreachOverrides(
                 self._opt(parameters, "BREACH_WIDTH", context),
@@ -1306,8 +1318,8 @@ class RunDamAlgorithm(_Base):
                   minimum=0.1)
         self._num("STORAGE_ACFT", "Storage at the top of dam (ac-ft; empty = from dam.json)",
                   optional=True, minimum=0.01)
-        self._num("TOP_FT", "Top of dam elevation (ft, DEM datum; empty = from dam.json, else "
-                  "read from the DEM near the dam point)", optional=True)
+        self._num("TOP_FT", "Top of dam elevation (ft; empty = from dam.json, else read from "
+                  "the DEM near the dam point; {})".format(ELEV_NOTE), optional=True)
         self._num("AREA_AC", "Surface area at the top of dam (ac; empty = from dam.json)",
                   optional=True, minimum=0)
         self._num("PMF_FT", "Maximum reservoir level in the PMF (ft; used if lower than the "
@@ -1360,14 +1372,16 @@ class RunDamAlgorithm(_Base):
         self._dam_rec = rec
         self._rec_info = {"read": notes, "nid_id": vals.get("NID_ID"),
                           "top_source": "record" if "TOP_FT" in used else "parameter"}
-        # 3.29.9 (core/vdatum_run.py): a top of dam typed into TOP_FT is in the DEM's datum,
-        # as its label says ("ft, DEM datum"), so the run's elevations are NAVD88 as given; a
-        # top of dam from dam.json carries the record's datum (read in the workflow), and one
-        # from neither is estimated from the DEM
+        # 3.29.9 (core/vdatum_run.py; review finding 6): a top of dam typed into TOP_FT states
+        # no datum - like the inventory values it is usually copied from, it is converted
+        # NGVD29 -> NAVD88 unless ELEV_DATUM says NAVD88 (the suite rule, damsuite/vdatum.py,
+        # and DamSafety Runner's). A top from dam.json carries the record's datum (read in the
+        # workflow); one from neither is estimated from the DEM.
         if o("TOP_FT") is not None and "TOP_FT" not in used:
-            self._rec_info["elev_datum_stated"] = "DEM"
-            notes.append("Top of dam elevation typed into the tool: taken in the DEM's datum "
-                         "(NAVD88), as the parameter says; the run's other elevations too.")
+            notes.append("Top of dam elevation typed into the tool: its datum is not stated - "
+                         "dam.json's datum is taken when the value is the record's, else NGVD29 "
+                         "is assumed and the elevations are converted to NAVD88 (set 'Vertical "
+                         "datum of the dam elevations' if they are NAVD88 already).")
         for key, label in (("HEIGHT_FT", "Dam height"), ("STORAGE_ACFT", "Storage at the top "
                                                                          "of dam")):
             if vals.get(key) is None:
@@ -1570,7 +1584,34 @@ BATCH_FIELD_KEYS = (("F_ID", "Dam ID field", False), ("F_NAME", "Dam name field"
                     ("F_US", "Upstream slope field (H)", True),
                     ("F_DS", "Downstream slope field (H)", True),
                     ("F_LENGTH", "Crest length field (ft)", True),
-                    ("F_POOL", "Normal pool elevation field (ft), flood scenario", True))
+                    ("F_POOL", "Normal pool elevation field (ft), flood scenario", True),
+                    ("F_DATUM", "Vertical datum field of the elevations (text, e.g. NGVD29 / "
+                                "NAVD88; empty = dam.json's datum for its own values, else NGVD29 "
+                                "assumed; 3.29.9)", False))
+# 3.29.9: the source datum of the dam elevations (core/vdatum_run.py; damsuite/vdatum.py), as
+# DamSafety Runner's ELEV_DATUM. This release has no DEM tie, so "local" values are used as
+# given and flagged for review.
+ELEV_DATUMS = (("auto", "Auto: as stated in dam.json (for its own values) or the layer's datum "
+                        "field; NGVD29 when not stated, with a warning"),
+               ("NAVD88", "NAVD88 (the DEM's datum): used as given"),
+               ("NGVD29", "NGVD29: converted to NAVD88 with VERTCON at the dam"),
+               ("local", "Local: not converted - used as given and flagged for review (no DEM "
+                         "tie in this release)"))
+ELEV_NOTE = "converted NGVD29 -> NAVD88 unless the vertical datum is NAVD88"
+
+
+def _stated_datum(feat, fld):
+    """3.29.9: the text of the layer's datum field (F_DATUM) for a feature, or None."""
+    if not fld.get("F_DATUM"):
+        return None
+    try:
+        dv = feat[fld["F_DATUM"]]
+    except (KeyError, IndexError):
+        return None
+    if dv is None or (hasattr(dv, "isNull") and dv.isNull()):
+        return None
+    s = str(dv).strip()
+    return s if s and s.upper() != "NULL" else None
 
 
 def _apply_run_result(row, res, dam_id, feedback):
@@ -1817,9 +1858,10 @@ class BatchAlgorithm(_Base):
                                      else "parameter",
                                      "point": self.point_info(p, dem.crs(), work, (xy.x(), xy.y()),
                                                               context)}
-                    # 3.29.9: each dam gets its own NGVD29 -> NAVD88 record (core/vdatum_run.py);
-                    # the layer's values state no datum, so dam.json's is read in the workflow
-                    st.elev_datum_stated = None
+                    # 3.29.9: each dam gets its own NGVD29 -> NAVD88 record (core/vdatum_run.py):
+                    # the layer's datum field when it has one, else dam.json's datum for the
+                    # record's own values (read in the workflow), else NGVD29 assumed
+                    st.elev_datum_stated = _stated_datum(feat, fld)
                     st.vertical_datum = None
                     self.apply_features(st, parameters, context, work, (xy.x(), xy.y()))
                     if flood:
@@ -1998,6 +2040,8 @@ class CascadeAlgorithm(_Base):
                 us_slope_h=val(f, "F_US"), ds_slope_h=val(f, "F_DS"),
                 crest_length_ft=val(f, "F_LENGTH"),
                 name=str(f[fld["F_NAME"]]) if fld.get("F_NAME") else "")
+            if _stated_datum(f, fld):                    # 3.29.9: the dam's stated datum
+                dam.elev_datum_stated = _stated_datum(f, fld)
             fi = None
             files = nd_data.dam_input_files(os.path.join(parent, _safe_name(dam_id)))
             pool = val(f, "F_POOL")

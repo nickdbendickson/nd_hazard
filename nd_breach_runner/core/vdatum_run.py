@@ -4,12 +4,17 @@ The DEM is NAVD88. The dam elevations a run takes from dam.json, the inventory (
 field) or a typed parameter - top of dam, PMF maximum pool, breach bottom, normal pool, the
 pool-elevation failure trigger, the spillway rating and the outlet inverts - are shifted from
 NGVD29 to NAVD88 with VERTCON at the dam point unless their datum is stated as NAVD88 (or "DEM":
-read from the DEM). The source datum is dam.json's top_of_dam_datum (vdatum.classify), or what
-the caller states (st.elev_datum_stated); the run setting st.elev_datum ("auto" | "NAVD88" |
-"NGVD29" | "local"; also the NDBREACH_ELEV_DATUM environment variable) overrides it. Nothing
-stated: NGVD29 is assumed, with a warning (PierreD 2026-10-28, damsuite/vdatum.py).
+read from the DEM). The source datum is what the caller states (st.elev_datum_stated: the
+batch / cascade layer's datum field F_DATUM), else dam.json's top_of_dam_datum for the record's
+OWN values - the top of dam when the run took it from the record or when a given top / normal
+pool equals the record's (stated_for_run; a layer, typed or configuration value that differs
+is not described by it) - and the run setting st.elev_datum (the tools' ELEV_DATUM parameter,
+CLI model.elev_datum, the NDBREACH_ELEV_DATUM environment variable: "auto" | "NAVD88" |
+"NGVD29" | "local") overrides it. Nothing stated - a typed TOP_FT included, as DamSafety
+Runner treats it: NGVD29 is assumed, with a warning (PierreD 2026-10-28, damsuite/vdatum.py).
 
-Not shifted: a top of dam read from the DEM (the run's own estimate; NAVD88 already), anything
+Not shifted: a top of dam read from the DEM (none given, or filled from the DEM before the run
+and marked dam._top_from_dem by workflow.preview / the cascade; top_from_dem()), anything
 in metres from the DEM, and the 0 - 500 ft local band (vdatum.is_local_elev): such a value is
 used as given and flagged for review. A local record (stated / chosen "local", or a top of dam /
 pool in the 0 - 500 ft band) is not datum-converted either: this release has no DEM tie - a local
@@ -17,8 +22,11 @@ top of dam recorded in dam.json is already dropped by damjson.fill and estimated
 so the record says "tie not applied" and the values are listed as given.
 
 apply() runs once per run: st.vertical_datum holds the record afterwards, the dam and the flood
-inputs are marked shifted, and a second call returns the record unchanged (no double shift; a
-copy of the settings - sensitivity, nested, cascade - shares it). workflow._run_dam_once calls
+inputs are marked shifted (the dam also keeps the record, dam._vdatum_rec, so a case built from
+a copy of the settings taken before the base run - sensitivity, probabilistic, nested - gets
+the same record), and a second call returns the record unchanged (no double shift). A run with
+no dam elevation to shift (top of dam from the DEM, nothing else given) records source NAVD88,
+how "DEM", applied False. workflow._run_dam_once calls
 it before the DEM crest checks, writes vdatum.public(record) into run_report.json
 ["vertical_datum"], report_lines() into run_report.md and the record into dam.json (extra
 "vertical_datum", damjson_values tags a converted top of dam "NAVD88 ft"), which is what

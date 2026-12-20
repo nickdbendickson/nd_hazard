@@ -441,3 +441,59 @@ def v3299_hecras_notes_say_a_local_datum_was_not_tied_when_it_was_not():
     review = dict(tied, tie="review", review=True, review_reason="no DEM crest")
     _, _, _, notes = hm.breach_values(_dam(), {"vertical_datum": review}, hm.Units(False), 2000.0)
     assert any("NOT tied to the NAVD88 DEM (no DEM crest)" in n for n in notes), notes
+
+
+@test
+def v3299_the_tools_take_the_elevation_datum_and_a_typed_top_is_not_declared_navd88():
+    """Review finding 6: a top of dam typed into TOP_FT was declared "DEM" (NAVD88) on the
+    strength of the parameter label, so the issue's own example (an engineer typing the DWR
+    1071.15 NGVD29 crest) ran unshifted in the most-used tool. As the suite rule and
+    DamSafety Runner: a typed value states no datum (NGVD29 assumed unless dam.json's datum is
+    for that value), and the tools have ELEV_DATUM (run, sensitivity, nested, estimate, batch,
+    cascade) and a batch / cascade F_DATUM field to state it."""
+    import importlib
+    import os
+    import shutil
+    from nd_breach_runner.tests import fake_qgis as fq
+    from nd_breach_runner.tests.test_v320 import _tmp
+    fq.install()
+    import nd_breach_runner.algorithms as algs
+    importlib.reload(algs)
+    import nd_breach_runner.algorithms_nested as an
+    importlib.reload(an)
+    assert [d[0] for d in algs.ELEV_DATUMS] == ["auto", "NAVD88", "NGVD29", "local"]
+    for cls in (algs.RunDamAlgorithm, algs.SensitivityAlgorithm, algs.EstimateAlgorithm,
+                an.NestedRunAlgorithm, algs.BatchAlgorithm, algs.CascadeAlgorithm):
+        a = cls()
+        a.initAlgorithm()
+        p = a.parameterDefinition("ELEV_DATUM")
+        assert p is not None and p.args[0][1].startswith("NAVD88"), cls
+        names = [d.name() for d in a.parameterDefinitions()]
+        assert len(set(names)) == len(names), cls
+        if cls in (algs.BatchAlgorithm, algs.CascadeAlgorithm):
+            assert a.parameterDefinition("F_DATUM") is not None, cls
+    assert ("F_DATUM", False) in [(k, n) for k, _d, n in algs.BATCH_FIELD_KEYS]
+    a = algs.RunDamAlgorithm()
+    a.initAlgorithm()
+    desc = a.parameterDefinition("TOP_FT").description
+    desc = desc() if callable(desc) else desc
+    assert "NGVD29 -> NAVD88" in desc and "DEM datum" not in desc, desc
+    ctx = fq.QgsProcessingContext()
+    assert a.run_settings({}, ctx, need_models=False).elev_datum == "auto"
+    assert a.run_settings({"ELEV_DATUM": 1}, ctx, need_models=False).elev_datum == "NAVD88"
+    assert a.run_settings({"ELEV_DATUM": 2}, ctx, need_models=False).elev_datum == "NGVD29"
+    # the layer's datum field: text, NULL / empty = none
+    fld = {"F_DATUM": "datum"}
+    assert algs._stated_datum({"datum": " NGVD29 ft "}, fld) == "NGVD29 ft"
+    assert algs._stated_datum({"datum": "NULL"}, fld) is None
+    assert algs._stated_datum({"datum": None}, fld) is None
+    assert algs._stated_datum({"datum": "x"}, {}) is None
+    d = _tmp()
+    try:
+        dam = a.dam_from_params({"DAM_ID": "ND1", "DAMS_FOLDER": d, "HEIGHT_FT": 20.0,
+                                 "STORAGE_ACFT": 100.0, "TOP_FT": 1071.15}, ctx)
+        assert dam.top_of_dam_ft == 1071.15
+        assert "elev_datum_stated" not in a._rec_info and a._rec_info["top_source"] == "parameter"
+        assert any("datum is not stated" in n for n in a._rec_info["read"]), a._rec_info
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
