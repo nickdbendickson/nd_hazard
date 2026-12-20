@@ -452,7 +452,6 @@ def v3299_the_tools_take_the_elevation_datum_and_a_typed_top_is_not_declared_nav
     for that value), and the tools have ELEV_DATUM (run, sensitivity, nested, estimate, batch,
     cascade) and a batch / cascade F_DATUM field to state it."""
     import importlib
-    import os
     import shutil
     from nd_breach_runner.tests import fake_qgis as fq
     from nd_breach_runner.tests.test_v320 import _tmp
