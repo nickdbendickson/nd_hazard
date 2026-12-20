@@ -214,3 +214,50 @@ def v3299_the_cli_and_settings_know_the_datum_choice():
     assert "vertical_datum" not in st.as_dict() and "elev_datum_stated" not in st.as_dict()
     assert cli.MODEL_KEYS["elev_datum"][0] == "elev_datum"
     assert "NAVD88" in cli.MODEL_KEYS["elev_datum"][1][1]
+
+
+# ================================================= review of the #101 fix (2026-12-20)
+@test
+def v3299_a_top_filled_from_the_dem_before_the_run_is_not_shifted():
+    """Review finding 1: the nested tool (workflow.preview on the same dam object), the cascade
+    (run_cascade's fill) and a proposed crest put the DEM crest into dam.top_of_dam_ft before
+    run_dam; the datum step took it for an inventory (NGVD29) value and shifted it. Such a fill
+    is marked dam._top_from_dem and is NAVD88 as given; dam.json gets it as a DEM estimate."""
+    import copy
+    import os
+    import shutil
+    from nd_breach_runner.core import damjson, workflow
+    from nd_breach_runner.damsuite import dam_record as dr
+    from nd_breach_runner.tests.synthetic import SyntheticTerrain
+    from nd_breach_runner.tests.test_v320 import _dam, _settings, _tmp, fake_models
+    d = _tmp()
+    try:
+        dam = _dam(top_of_dam_ft=None)
+        st = _settings(dam_record={"read": [], "top_source": "parameter", "point": dict(POINT)})
+        with fake_models():
+            pv = workflow.preview(dam, (0.0, 0.0), copy.copy(st), SyntheticTerrain())
+        assert pv.get("breach_occurs", True) and dam.top_of_dam_ft is not None
+        assert getattr(dam, "_top_from_dem", False) is True
+        folder = os.path.join(d, "N")
+        _, rep, _ = _datum_run(folder, dam=dam, dam_record=dict(st.dam_record))
+        vd = rep["vertical_datum"]
+        assert vd["applied"] is False and vd.get("top_of_dam_from_dem") is True, vd
+        assert "top_of_dam_ft" not in vd["fields"], vd["fields"]
+        assert abs(rep["dam"]["top_of_dam_ft"] - rep["dem_crest_ft"]) < 0.5, rep["dam"]
+        assert not any("NGVD29" in w for w in rep["warnings"]), rep["warnings"]
+        # dam.json: this plugin's own DEM estimate, which the next run's fill drops again
+        rec = dr.load(folder)
+        assert rec.get("top_of_dam_datum") == damjson.DEM_ESTIMATE_DATUM, rec.get("top_of_dam_datum")
+        assert damjson.fill({"TOP_FT": None}, rec)[0]["TOP_FT"] is None
+        # the cascade's fill: a top marked as the DEM's is used as given, whatever the point says
+        dam2 = _dam(top_of_dam_ft=1849.0)
+        dam2._top_from_dem = True
+        _, rep, _ = _datum_run(os.path.join(d, "C"), dam=dam2,
+                               dam_record={"read": [], "point": dict(POINT)})
+        assert rep["dam"]["top_of_dam_ft"] == 1849.0 and rep["vertical_datum"]["applied"] is False
+        # an unmarked given top is still shifted (the inventory case)
+        _, rep, _ = _datum_run(os.path.join(d, "G"), dam=_dam(top_of_dam_ft=1849.0),
+                               dam_record={"read": [], "point": dict(POINT)})
+        assert rep["vertical_datum"]["applied"] is True and rep["dam"]["top_of_dam_ft"] > 1849.5
+    finally:
+        shutil.rmtree(d, ignore_errors=True)

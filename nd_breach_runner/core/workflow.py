@@ -1171,8 +1171,10 @@ def _run_dam_once(dam, dam_xy, st, terrain_src, writer, out_folder, inflow_xy=No
                     log("Elevation datum: " + dnote)
             ll = vdrun.lonlat_of(st, dam_xy, getattr(writer, "work_srs", None)
                                  or report.get("work_crs"))
+            # a top of dam filled from the DEM before this run (preview for the nested tool,
+            # the cascade's fill, a proposed crest) is marked dam._top_from_dem: NAVD88 already
             vdrun.apply(dam, st, ll[0] if ll else None, ll[1] if ll else None,
-                        top_is_dem=dam.top_of_dam_ft is None, log=log)
+                        top_is_dem=vdrun.top_from_dem(dam), log=log)
         report["vertical_datum"] = vdrun.VD.public(st.vertical_datum)
         for k in ("top_of_dam_ft", "pmf_max_wse_ft", "breach_bottom_ft"):
             report["dam"][k] = getattr(dam, k, None)
@@ -2271,8 +2273,12 @@ def preview(dam, dam_xy, st, terrain_src, inflow_xy=None, out_folder=None):
         raise brmod.BreachInputError("{}: no DEM data at the dam point".format(dam.dam_id))
     if getattr(st, "proposed", None) and dam.top_of_dam_ft is None:
         dam.top_of_dam_ft = float(st.proposed["crest_m"]) / FT
+        # 3.29.9: a DEM-datum fill, not a top given - the run that follows on the same dam
+        # (nested, estimate, wizard) must not shift it NGVD29 -> NAVD88 (core/vdatum_run.py)
+        dam._top_from_dem = True
     elif dam.top_of_dam_ft is None:
         dam.top_of_dam_ft = float(np.nanmax(z[sel])) / FT
+        dam._top_from_dem = True
     flood_mode = st.scenario == SCENARIO_FLOOD
     hy_nb = None
     if flood_mode:
@@ -2400,6 +2406,10 @@ def _record_dam(dam, st, res, dam_xy, out_folder, top_from_dem, final_model, war
     from . import damjson
     dr = st.dam_record or {}
     try:
+        # 3.29.9: a top filled from the DEM before the run (dam._top_from_dem: the nested tool's
+        # preview, the cascade) is this plugin's estimate too, so dam.json gets the "DEM
+        # estimate" datum and a later run does not read it as a given (NGVD29) crest
+        top_from_dem = top_from_dem or vdrun.top_from_dem(dam)
         top_source = "dem" if top_from_dem else dr.get("top_source", "parameter")
         vals = damjson.values_used(dam, st, top_source, dr.get("point"), dr.get("nid_id"))
         vrec = getattr(st, "vertical_datum", None)        # 3.29.9: NGVD29 -> NAVD88

@@ -41,6 +41,15 @@ NO_TIE = ("not applied: this release has no DEM tie for a local datum - the loca
           "and the crest estimated from the DEM); check them against the DEM")
 
 
+def top_from_dem(dam):
+    """True when the dam's top of dam is the DEM's (NAVD88 already): none given (the run fills it
+    from the DEM crest), or filled from the DEM before the run and marked dam._top_from_dem -
+    workflow.preview (the nested tool, the estimate and the wizard run the same dam object),
+    cascade.run_cascade's fill, a proposed embankment's crest."""
+    return getattr(dam, "top_of_dam_ft", None) is None or \
+        bool(getattr(dam, "_top_from_dem", False))
+
+
 def stated_from_record(rec):
     """(datum text, note) of dam.json's elevations. A top of dam this plugin wrote without a
     datum came from the TOP_FT parameter, whose datum is the DEM's (its label says so): it is
