@@ -336,3 +336,49 @@ def v3299_dam_json_datum_applies_to_dam_json_values_only():
         assert vdrun.stated_for_run(None, _dam(), st) == ("", "")
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_a_case_run_from_settings_copied_before_the_base_run_keeps_the_record():
+    """Review finding 3: sensitivity._case_settings / probabilistic._settings_for / the nested
+    tool copy the settings as they were before the base run (vertical_datum None); apply()
+    then planned a fresh record for the already-shifted dam, found nothing to shift and wrote
+    applied False / "no dam elevation given" with source NGVD29 - a misleading record and a
+    false HEC-RAS "were not shifted" warning for a case run on the right (shifted) values."""
+    import copy
+    import os
+    import shutil
+    from nd_breach_runner.core import hecras_model as hm, sensitivity as sensmod
+    from nd_breach_runner.tests.test_v320 import _dam, _settings, _run, _tmp
+    import json
+    d = _tmp()
+    try:
+        dam = _dam(top_of_dam_ft=1850.0)
+        st = _settings(dam_record={"read": [], "point": dict(POINT)})
+        base_st = copy.copy(st)                      # as sensitivity.run / probabilistic.run do
+        base = _run(os.path.join(d, "base"), base_st, dam)
+        rep = json.load(open(base.report_json, encoding="utf-8"))
+        assert rep["vertical_datum"]["applied"] is True
+        top = rep["dam"]["top_of_dam_ft"]
+        assert top > 1850.5
+        c = sensmod._case_settings(st, sensmod.Case("n x 1.3", sensmod.GROUP_N, n_factor=1.3),
+                                   {}, dict(base.plan))
+        assert c.vertical_datum is None and c.dam_record is None
+        case = _run(os.path.join(d, "base", "Sensitivity", "case"), c, dam)
+        rep = json.load(open(case.report_json, encoding="utf-8"))
+        vd = rep["vertical_datum"]
+        assert abs(rep["dam"]["top_of_dam_ft"] - top) < 1e-6, rep["dam"]     # shifted once
+        assert vd["applied"] is True and vd["fields"]["top_of_dam_ft"]["source"] == 1850.0, vd
+        assert vd["how"] == "assumed" and "no dam elevation given" not in vd["method"], vd
+        _, _, _, notes = hm.breach_values(_dam(), {"vertical_datum": vd}, hm.Units(False), 2000.0)
+        assert not any("were not shifted" in n for n in notes), notes
+        assert any(n.startswith("Breach elevations are NAVD88") for n in notes), notes
+        md = open(case.report_md, encoding="utf-8").read()
+        assert "Shift NGVD29 -> NAVD88" in md and "No shift applied" not in md, md
+        # a plain copy of the original settings (the nested tool's coarse run) does the same
+        c2 = copy.copy(st)
+        case2 = _run(os.path.join(d, "n2"), c2, dam)
+        rep = json.load(open(case2.report_json, encoding="utf-8"))
+        assert rep["vertical_datum"]["applied"] is True and abs(rep["dam"]["top_of_dam_ft"] - top) < 1e-6
+    finally:
+        shutil.rmtree(d, ignore_errors=True)

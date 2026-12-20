@@ -154,6 +154,16 @@ def apply(dam, st, lon, lat, stated=None, override=None, top_is_dem=False, log=N
     recognised (see _conv)."""
     log = log or (lambda m: None)
     rec = getattr(st, "vertical_datum", None)
+    if rec is None and getattr(dam, "_vdatum_done", False):
+        # the dam was converted under another copy of the settings - the sensitivity,
+        # probabilistic and nested tools build their case settings from the settings as they
+        # were BEFORE the base run (vertical_datum None) - so that run's record is this run's
+        # too: the values are the same shifted values (review of 3.29.9, finding 3: planning
+        # afresh gave an empty "nothing to shift" record and a false HEC-RAS warning)
+        prev = getattr(dam, "_vdatum_rec", None)
+        if prev is not None and prev.get("dam_id") == getattr(dam, "dam_id", None):
+            rec = prev
+            st.vertical_datum = rec
     fresh = rec is None
     if fresh:
         if stated is None:
@@ -184,6 +194,8 @@ def apply(dam, st, lon, lat, stated=None, override=None, top_is_dem=False, log=N
                 setattr(dam, name, _conv(v, rec, key))
         try:
             dam._vdatum_done = True
+            if own:
+                dam._vdatum_rec = rec        # for a later copy of the settings (see above)
         except Exception:                               # noqa - a frozen dataclass
             pass
     fl = getattr(st, "flood", None)
