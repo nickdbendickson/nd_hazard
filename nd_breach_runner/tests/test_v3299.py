@@ -51,3 +51,166 @@ def v3299_a_complete_rate_table_still_gives_the_sum():
     # no table / unsigned table: not estimated, as before
     assert LO.estimate(ROWS, "night", None)["fatalities"] is None
     assert LO.estimate(ROWS, "night", {"rates": {"{}/{}".format(*a): 0.1}})["fatalities"] is None
+
+
+# ============================================================ audit #101: NGVD29 -> NAVD88
+# The Runner never applied the VERTCON shift the suite documents (damsuite/vdatum.py) and
+# never wrote report["vertical_datum"], so hecras_model's datum notes and the Helper's
+# datum_lines stayed silent. core/vdatum_run.py (reduced from DamSafety Runner) now runs in
+# workflow._run_dam_once before the DEM crest check, for every caller.
+def _datum_run(folder, dam=None, **k):
+    import json
+    from nd_breach_runner.tests.test_v320 import _settings, _run
+    st = _settings()
+    for a, v in k.items():
+        setattr(st, a, v)
+    r = _run(folder, st, dam)
+    rep = json.load(open(r.report_json, encoding="utf-8"))
+    return r, rep, st
+
+
+def _record(folder, **fields):
+    import os
+    from nd_breach_runner.damsuite import dam_record as dr
+    os.makedirs(folder, exist_ok=True)
+    rec = dr.DamRecord(folder)
+    rec.set_many(fields, "ndhazard", "2.35.19")
+    rec.save()
+    return rec
+
+
+POINT = {"lon": -97.9, "lat": 46.9}          # inside the bundled ND VERTCON clip
+
+
+@test
+def v3299_ngvd29_dam_json_datum_is_shifted_recorded_and_reported():
+    import os
+    import shutil
+    from nd_breach_runner.core import hecras_model as hm
+    from nd_breach_runner.damsuite import dam_record as dr
+    from nd_breach_runner.damsuite import vdatum as VD
+    from nd_breach_runner.tests.test_v320 import _dam, _tmp
+    d = _tmp()
+    try:
+        folder = os.path.join(d, "T1")
+        _record(folder, top_of_dam_ft=1850.0, top_of_dam_datum="NGVD29 ft", height_ft=25.0)
+        r, rep, st = _datum_run(folder, dam_record={"read": [], "top_source": "record",
+                                                    "point": dict(POINT)})
+        vd = rep["vertical_datum"]
+        shift_ft = VD.grid_shift_m(POINT["lon"], POINT["lat"]) / VD.FT
+        assert 0.5 < shift_ft < 2.5, shift_ft                 # the ND NGVD29 / NAVD88 offset
+        assert vd["applied"] is True and vd["source_datum"] == "NGVD29" and vd["how"] == "stated"
+        assert abs(vd["shift_ft"] - round(shift_ft, 3)) < 1e-9, vd
+        assert vd["fields"]["top_of_dam_ft"]["source"] == 1850.0
+        assert abs(vd["fields"]["top_of_dam_ft"]["navd88"] - (1850.0 + shift_ft)) < 1e-3
+        # the model ran on the shifted top of dam (report["dam"] is what the run used)
+        assert abs(rep["dam"]["top_of_dam_ft"] - (1850.0 + shift_ft)) < 1e-6, rep["dam"]
+        assert "_navd88" not in vd["fields"]["top_of_dam_ft"]              # public record
+        # the markdown report and dam.json carry the record; the record's own NGVD29 value is kept
+        md = open(r.report_md, encoding="utf-8").read()
+        assert "## Elevation datum (NAVD88)" in md and "Shift NGVD29 -> NAVD88" in md, md
+        rec = dr.load(folder)
+        assert rec.extra["vertical_datum"]["applied"] is True
+        assert rec.get("top_of_dam_ft") == 1850.0 and rec.get("top_of_dam_datum") == "NGVD29 ft"
+        # ... and the HEC-RAS notes, keyed on that record, now say so
+        _, _, _, notes = hm.breach_values(_dam(), {"vertical_datum": vd}, hm.Units(False), 2000.0)
+        assert any(n.startswith("Breach elevations are NAVD88") for n in notes), notes
+        assert not any("were not shifted" in n for n in notes), notes
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_navd88_stated_or_chosen_is_used_as_given():
+    import os
+    import shutil
+    from nd_breach_runner.tests.test_v320 import _tmp
+    d = _tmp()
+    try:
+        _, rep, _ = _datum_run(os.path.join(d, "A"), elev_datum_stated="NAVD88 ft",
+                               dam_record={"read": [], "point": dict(POINT)})
+        vd = rep["vertical_datum"]
+        assert vd["applied"] is False and vd["source_datum"] == "NAVD88"
+        assert vd["method"].startswith("none (NAVD88") and rep["dam"]["top_of_dam_ft"] == 1850.0
+        assert not any("NGVD29" in w for w in rep["warnings"]), rep["warnings"]
+        # the run setting overrides a stated NGVD29 (and the environment variable sets it)
+        _, rep, _ = _datum_run(os.path.join(d, "B"), elev_datum_stated="NGVD29 ft",
+                               elev_datum="NAVD88", dam_record={"read": [], "point": dict(POINT)})
+        assert rep["vertical_datum"]["applied"] is False and rep["dam"]["top_of_dam_ft"] == 1850.0
+        assert rep["vertical_datum"]["how"] == "override"
+        os.environ["NDBREACH_ELEV_DATUM"] = "NAVD88"
+        try:
+            _, rep, _ = _datum_run(os.path.join(d, "C"), elev_datum_stated="NGVD29 ft",
+                                   dam_record={"read": [], "point": dict(POINT)})
+        finally:
+            del os.environ["NDBREACH_ELEV_DATUM"]
+        assert rep["vertical_datum"]["applied"] is False and rep["dam"]["top_of_dam_ft"] == 1850.0
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_nothing_stated_assumes_ngvd29_with_a_warning():
+    import os
+    import shutil
+    from nd_breach_runner.damsuite import vdatum as VD
+    from nd_breach_runner.tests.test_v320 import _tmp
+    d = _tmp()
+    try:
+        _, rep, _ = _datum_run(os.path.join(d, "T1"), dam_record={"read": [], "point": dict(POINT)})
+        vd = rep["vertical_datum"]
+        assert vd["applied"] is True and vd["how"] == "assumed" and vd["source_datum"] == "NGVD29"
+        shift_ft = VD.grid_shift_m(POINT["lon"], POINT["lat"]) / VD.FT
+        assert abs(rep["dam"]["top_of_dam_ft"] - (1850.0 + shift_ft)) < 1e-6
+        assert any("NGVD29 was assumed" in w for w in rep["warnings"]), rep["warnings"]
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_no_dam_point_leaves_the_values_with_a_visible_warning():
+    """No lon / lat (no record point, the synthetic writer has no CRS): nothing can be shifted,
+    and the report says so instead of staying silent."""
+    import os
+    import shutil
+    from nd_breach_runner.tests.test_v320 import _tmp
+    d = _tmp()
+    try:
+        r, rep, _ = _datum_run(os.path.join(d, "T1"), elev_datum_stated="NGVD29 ft")
+        vd = rep["vertical_datum"]
+        assert vd["applied"] is False and vd["method"].startswith("none (outside"), vd
+        assert rep["dam"]["top_of_dam_ft"] == 1850.0
+        assert any("could not be converted to NAVD88" in w for w in rep["warnings"]), rep["warnings"]
+        md = open(r.report_md, encoding="utf-8").read()
+        assert "## Elevation datum (NAVD88)" in md and "No shift applied" in md, md
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_a_top_of_dam_from_the_dem_is_not_shifted():
+    import os
+    import shutil
+    from nd_breach_runner.tests.test_v320 import _dam, _tmp
+    d = _tmp()
+    try:
+        _, rep, _ = _datum_run(os.path.join(d, "T1"), dam=_dam(top_of_dam_ft=None),
+                               dam_record={"read": [], "point": dict(POINT)})
+        vd = rep["vertical_datum"]
+        assert vd["applied"] is False and vd.get("top_of_dam_from_dem") is True
+        assert vd["method"].startswith("none (no dam elevation given"), vd
+        assert abs(rep["dam"]["top_of_dam_ft"] - rep["dem_crest_ft"]) < 0.01, rep["dam"]
+        assert not any("NGVD29 was assumed" in w for w in rep["warnings"]), rep["warnings"]
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_the_cli_and_settings_know_the_datum_choice():
+    from nd_breach_runner.core import workflow
+    from nd_breach_runner.scripts import ndbreach_cli as cli
+    st = workflow.RunSettings()
+    assert st.elev_datum == "auto" and st.vertical_datum is None and st.elev_datum_stated is None
+    assert "vertical_datum" not in st.as_dict() and "elev_datum_stated" not in st.as_dict()
+    assert cli.MODEL_KEYS["elev_datum"][0] == "elev_datum"
+    assert "NAVD88" in cli.MODEL_KEYS["elev_datum"][1][1]

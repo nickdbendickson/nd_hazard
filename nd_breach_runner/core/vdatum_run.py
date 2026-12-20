@@ -1,0 +1,246 @@
+"""3.29.9: NGVD29 -> NAVD88 for a breach run's dam elevations (damsuite.vdatum).
+
+The DEM is NAVD88. The dam elevations a run takes from dam.json, the inventory (a batch layer
+field) or a typed parameter - top of dam, PMF maximum pool, breach bottom, normal pool, the
+pool-elevation failure trigger, the spillway rating and the outlet inverts - are shifted from
+NGVD29 to NAVD88 with VERTCON at the dam point unless their datum is stated as NAVD88 (or "DEM":
+read from the DEM). The source datum is dam.json's top_of_dam_datum (vdatum.classify), or what
+the caller states (st.elev_datum_stated); the run setting st.elev_datum ("auto" | "NAVD88" |
+"NGVD29" | "local"; also the NDBREACH_ELEV_DATUM environment variable) overrides it. Nothing
+stated: NGVD29 is assumed, with a warning (PierreD 2026-10-28, damsuite/vdatum.py).
+
+Not shifted: a top of dam read from the DEM (the run's own estimate; NAVD88 already), anything
+in metres from the DEM, and the 0 - 500 ft local band (vdatum.is_local_elev): such a value is
+used as given and flagged for review. A local record (stated / chosen "local", or a top of dam /
+pool in the 0 - 500 ft band) is not datum-converted either: this release has no DEM tie - a local
+top of dam recorded in dam.json is already dropped by damjson.fill and estimated from the DEM -
+so the record says "tie not applied" and the values are listed as given.
+
+apply() runs once per run: st.vertical_datum holds the record afterwards, the dam and the flood
+inputs are marked shifted, and a second call returns the record unchanged (no double shift; a
+copy of the settings - sensitivity, nested, cascade - shares it). workflow._run_dam_once calls
+it before the DEM crest checks, writes vdatum.public(record) into run_report.json
+["vertical_datum"], report_lines() into run_report.md and the record into dam.json (extra
+"vertical_datum", damjson_values tags a converted top of dam "NAVD88 ft"), which is what
+core/hecras_model (the HEC-RAS notes) and ND Dam Hazard (pipeline.datum_lines) read.
+Ported in reduced form from DamSafety Runner core/vdatum_run.py (DWR_Plugins).
+
+Pure Python + the vendored damsuite; no QGIS. GDAL (osr) is used only to turn the dam point
+into lon / lat when the dam record has none."""
+import os
+
+from ..damsuite import vdatum as VD
+
+FT = VD.FT
+ENV_DATUM = "NDBREACH_ELEV_DATUM"
+# the run's elevation fields, for the record
+DAM_FIELDS = (("top_of_dam_ft", "Top of dam"), ("pmf_max_wse_ft", "PMF maximum pool"),
+              ("breach_bottom_ft", "Breach bottom"))
+NO_TIE = ("not applied: this release has no DEM tie for a local datum - the local values are "
+          "used as given (a local top of dam recorded in dam.json is dropped by damjson.fill "
+          "and the crest estimated from the DEM); check them against the DEM")
+
+
+def stated_from_record(rec):
+    """(datum text, note) of dam.json's elevations. A top of dam this plugin wrote without a
+    datum came from the TOP_FT parameter, whose datum is the DEM's (its label says so): it is
+    read as "DEM" (NAVD88), with a note."""
+    if rec is None:
+        return "", ""
+    d = str(rec.get("top_of_dam_datum") or "").strip()
+    if d:
+        return d, ""
+    src = (getattr(rec, "sources", None) or {}).get("top_of_dam_ft") or {}
+    if rec.get("top_of_dam_ft") is not None and str(src.get("tool") or "") == "ndbreach":
+        return "DEM", ("dam.json's top of dam has no datum and was written by an earlier "
+                       "Runner run from the TOP_FT parameter (DEM datum): taken as NAVD88.")
+    return "", ""
+
+
+def _conv(v, rec, key):
+    """v (ft) on NAVD88 under rec. A key converted already (another copy of the same dam or
+    flood inputs) is recognised by its value: the NAVD88 value stays, the source value gets
+    the recorded result; any other value is shifted without changing the record."""
+    f = (rec.get("fields") or {}).get(key)
+    if f is None:
+        return VD.convert_ft(v, rec, key)
+    if abs(float(v) - f["_navd88"]) < 1e-6:
+        return float(v)
+    if abs(float(v) - f["source"]) < 5e-4:
+        return f["_navd88"]
+    if VD.is_local_elev(v):                 # 0 - 500 ft is local - never shifted
+        return float(v)
+    return float(v) + (float(rec.get("_shift_m", 0.0)) / FT if rec.get("applied") else 0.0)
+
+
+def run_values(dam, st, top_is_dem=False):
+    """{key: ft} of the run's dam elevations, as given (for vdatum.plan's 0 - 500 ft rule)."""
+    out = {}
+    for name, _label in DAM_FIELDS:
+        if name == "top_of_dam_ft" and top_is_dem:
+            continue
+        v = getattr(dam, name, None)
+        if v is not None:
+            out[name] = float(v)
+    fl = getattr(st, "flood", None)
+    if fl is not None:
+        if fl.normal_pool_ft is not None:
+            out["normal_pool_ft"] = float(fl.normal_pool_ft)
+        if fl.trigger == "wse" and fl.trigger_value is not None:
+            out["trigger_wse_ft"] = float(fl.trigger_value)
+    return out
+
+
+def _override(st):
+    """The run's datum choice: st.elev_datum, else the environment, else auto."""
+    o = getattr(st, "elev_datum", None)
+    if o in (None, "", VD.AUTO):
+        o = os.environ.get(ENV_DATUM, "") or VD.AUTO
+    return o
+
+
+def apply(dam, st, lon, lat, stated=None, override=None, top_is_dem=False, log=None):
+    """Shift the run's dam elevations to NAVD88 in place; returns the record (vdatum.plan +
+    "fields"), kept in st.vertical_datum. stated / override default to st.elev_datum_stated /
+    st.elev_datum (or NDBREACH_ELEV_DATUM). Never raises, never converts twice: the dam and the
+    flood inputs are marked once shifted, and a value already listed in the record is
+    recognised (see _conv)."""
+    log = log or (lambda m: None)
+    rec = getattr(st, "vertical_datum", None)
+    fresh = rec is None
+    if fresh:
+        if stated is None:
+            stated = getattr(dam, "elev_datum_stated", None) or \
+                getattr(st, "elev_datum_stated", "") or ""
+        if override is None:
+            override = _override(st)
+        try:
+            rec = VD.plan(lon, lat, stated, override, values=run_values(dam, st, top_is_dem))
+        except Exception as e:                          # noqa - never stop a run for this
+            rec = {"target": VD.TARGET, "source_datum": "", "how": "", "stated": stated,
+                   "override": VD.mode(override), "lon": lon, "lat": lat, "shift_m": 0.0,
+                   "shift_ft": 0.0, "method": "none (error: {})".format(e), "applied": False,
+                   "fields": {}, "warnings": ["The datum check failed ({}): the elevations "
+                                              "are used as given.".format(e)]}
+        rec["dam_id"] = getattr(dam, "dam_id", None)
+        if rec.get("local"):
+            # no DEM tie in this release: the values stay as given, and the record says so
+            rec["tie"] = NO_TIE
+    own = getattr(dam, "dam_id", None) == rec.get("dam_id")
+    if not getattr(dam, "_vdatum_done", False):
+        for name, _label in DAM_FIELDS:
+            if name == "top_of_dam_ft" and top_is_dem:
+                continue
+            v = getattr(dam, name, None)
+            if v is not None:
+                key = name if own else "{}:{}".format(dam.dam_id, name)
+                setattr(dam, name, _conv(v, rec, key))
+        try:
+            dam._vdatum_done = True
+        except Exception:                               # noqa - a frozen dataclass
+            pass
+    fl = getattr(st, "flood", None)
+    if fl is not None and not getattr(fl, "_vdatum_done", False):
+        if fl.normal_pool_ft is not None:
+            fl.normal_pool_ft = _conv(fl.normal_pool_ft, rec, "normal_pool_ft")
+        if fl.trigger == "wse" and fl.trigger_value is not None:
+            fl.trigger_value = _conv(fl.trigger_value, rec, "trigger_wse_ft")
+        sp = getattr(fl, "spillway", None)
+        if sp is not None and len(sp.elev_m):
+            _conv(float(sp.elev_m[0]) / FT, rec, "spillway_rating_first_row_ft")
+            if rec.get("applied") and not VD.is_local_elev(float(sp.elev_m[0]) / FT):
+                sp.elev_m = sp.elev_m + float(rec["_shift_m"])
+        for c in getattr(fl, "outlets", None) or []:
+            c.invert_m = _conv(c.invert_m / FT, rec,
+                               "outlet_{}_invert_ft".format(c.name)) * FT
+        try:
+            fl._vdatum_done = True
+        except Exception:                               # noqa
+            pass
+    if top_is_dem and own:
+        rec["top_of_dam_from_dem"] = True
+    if fresh:
+        band = sorted(k for k, e in (rec.get("fields") or {}).items()
+                      if e.get("local_elev") and not rec.get("local"))
+        if band:
+            # a 0 - 500 ft value in a record whose top of dam is real: never shifted, no DEM
+            # tie here - used as given and named, so a reviewer sees it
+            for k in band:
+                rec["fields"][k]["note"] = "0 - 500 ft local band: used as given (no DEM tie)"
+            rec.update(review=True, review_reason="0 - 500 ft value(s) used as given: " +
+                       ", ".join(band))
+            rec.setdefault("warnings", []).append(
+                "REVIEW: elevation(s) between 0 and 500 ft are on a local datum but this release "
+                "has no DEM tie; they are NOT converted and are used as given: {}. Check them "
+                "before using this run.".format(", ".join(band)))
+        if not rec.get("fields"):
+            # no dam elevation in this run (top of dam from the DEM, no flood elevations):
+            # nothing to shift, so no "NGVD29 assumed" warning
+            rec["warnings"] = [w for w in rec.get("warnings") or []
+                               if "assumed" not in w and "could not be converted" not in w]
+            rec["applied"] = False
+            rec["method"] = "none (no dam elevation given: all from the NAVD88 DEM)"
+        st.vertical_datum = rec
+        for line in VD.summary_lines(rec):
+            log("Elevation datum: " + line)
+    return rec
+
+
+def lonlat_of(st, dam_xy=None, work_srs=None):
+    """(lon, lat) of the dam: st.dam_record's point, else dam_xy in `work_srs` through GDAL's
+    osr (None when neither is there)."""
+    pt = (getattr(st, "dam_record", None) or {}).get("point") or {}
+    lon, lat = pt.get("lon"), pt.get("lat")
+    if isinstance(lon, (int, float)) and isinstance(lat, (int, float)):
+        return float(lon), float(lat)
+    if dam_xy is None or not work_srs:
+        return None
+    try:
+        from osgeo import osr
+        src = osr.SpatialReference()
+        if str(work_srs).upper().startswith("EPSG:"):
+            src.ImportFromEPSG(int(str(work_srs).split(":")[1]))
+        else:
+            src.SetFromUserInput(str(work_srs))
+        dst = osr.SpatialReference()
+        dst.ImportFromEPSG(4326)
+        for s in (src, dst):
+            if hasattr(s, "SetAxisMappingStrategy"):
+                s.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+        x, y, _z = osr.CoordinateTransformation(src, dst).TransformPoint(
+            float(dam_xy[0]), float(dam_xy[1]))
+        return float(x), float(y)
+    except Exception:                                   # noqa
+        return None
+
+
+def report_lines(rec):
+    """Markdown lines for run_report.md."""
+    if not rec:
+        return []
+    return ["## Elevation datum (NAVD88)", ""] + ["- " + x for x in VD.summary_lines(rec)] + [""]
+
+
+def damjson_values(rec, values, record=None):
+    """The dam.json values of a run after a datum shift: a converted top of dam / normal pool
+    is written with top_of_dam_datum "NAVD88 ft" (so no later run shifts it again) only when
+    the record has no top of dam, normal pool or datum yet; otherwise they are left out (the
+    record keeps its own values in their datum). Returns (values, note)."""
+    if not rec or not (rec.get("applied") or rec.get("source_datum") == VD.NAVD88):
+        return values, ""
+    keys = ("top_of_dam_ft", "normal_pool_ft")
+    mine = [k for k in keys if k in values and k in (rec.get("fields") or {})]
+    if not mine:
+        return values, ""
+    has = record is not None and any(record.get(k) not in (None, "")
+                                     for k in keys + ("top_of_dam_datum",))
+    out = dict(values)
+    if has:
+        for k in mine:
+            out.pop(k, None)
+        return out, ("dam.json keeps its own {} (datum {}); this run's NAVD88 values are in "
+                     "vertical_datum.".format(" and ".join(mine),
+                                              record.get("top_of_dam_datum") or "not stated"))
+    if not out.get("top_of_dam_datum"):
+        out["top_of_dam_datum"] = VD.NAVD88_TAG
+    return out, ""

@@ -53,6 +53,7 @@ from . import crestburn
 from . import lisflood as lfmod
 from . import anuga_model as anmod
 from . import stoprule
+from . import vdatum_run as vdrun
 from .units import FT, MILE, ACFT, CFS, ARRIVAL_DEPTH_FT
 from ..damsuite import solvegate as SG
 
@@ -246,6 +247,13 @@ class RunSettings:
         self.scenario = SCENARIO_SUNNY
         self.flood = None                # flood.FloodInputs for the flood scenario
         self.baseline = True             # flood scenario: also run without the breach
+        # 3.29.9: the source datum of the dam elevations (core/vdatum_run.py): "auto" (dam.json's
+        # stated datum, NGVD29 with a warning when none is stated), "NAVD88", "NGVD29" or
+        # "local"; elev_datum_stated is a datum the caller states for this run; vertical_datum
+        # is the conversion record once applied (set once per run: never converted twice)
+        self.elev_datum = "auto"
+        self.elev_datum_stated = None
+        self.vertical_datum = None
         self.incr_thresholds_ft = (1.0, 2.0, 3.0)
         # things in the flow path
         self.receptors = None            # impacts.Receptors
@@ -390,6 +398,8 @@ class RunSettings:
                                                     for a, b in v])
             elif k == "dam_record":
                 d[k] = v is not None
+            elif k in ("vertical_datum", "elev_datum_stated"):
+                continue                 # 3.29.9: run_report["vertical_datum"] records them
             else:
                 d[k] = v
         return d
@@ -1143,6 +1153,38 @@ def _run_dam_once(dam, dam_xy, st, terrain_src, writer, out_folder, inflow_xy=No
             raise brmod.BreachInputError("{}: no DEM data at the dam point".format(dam.dam_id))
         report["dem_crest_from"] = crest_from
     report["dem_crest_ft"] = round(crest_dem_ft, 2)
+
+    # --- 3.29.9: dam elevations NGVD29 -> NAVD88 (core/vdatum_run.py) ------------------------
+    # Before the DEM crest check and the DEM top-of-dam fill, once per run, for every caller
+    # (Processing tools, batch, CLI, wizard). The source datum is what the caller states, else
+    # dam.json's top_of_dam_datum, else NGVD29 is assumed with a warning. The record goes into
+    # run_report.json ["vertical_datum"], run_report.md and dam.json, which the HEC-RAS notes
+    # (hecras_model) and ND Dam Hazard's report (pipeline.datum_lines) read.
+    try:
+        if getattr(st, "vertical_datum", None) is None or \
+                not getattr(dam, "_vdatum_done", False):
+            if not getattr(st, "elev_datum_stated", None):
+                from . import damjson
+                stated, dnote = vdrun.stated_from_record(damjson.load(out_folder)[0])
+                st.elev_datum_stated = stated
+                if dnote:
+                    log("Elevation datum: " + dnote)
+            ll = vdrun.lonlat_of(st, dam_xy, getattr(writer, "work_srs", None)
+                                 or report.get("work_crs"))
+            vdrun.apply(dam, st, ll[0] if ll else None, ll[1] if ll else None,
+                        top_is_dem=dam.top_of_dam_ft is None, log=log)
+        report["vertical_datum"] = vdrun.VD.public(st.vertical_datum)
+        for k in ("top_of_dam_ft", "pmf_max_wse_ft", "breach_bottom_ft"):
+            report["dam"][k] = getattr(dam, k, None)
+        if report["settings"].get("flood") and st.flood is not None:
+            report["settings"]["flood"].update(normal_pool_ft=st.flood.normal_pool_ft,
+                                               trigger_value=st.flood.trigger_value)
+        for w in st.vertical_datum.get("warnings") or []:
+            if w not in warnings:
+                warnings.append(w)
+    except Exception as e:                                   # noqa - never stop the run for this
+        warnings.append("Elevation datum not checked: {}: {}".format(type(e).__name__, e))
+
     if not spec and dam.top_of_dam_ft is not None and dam.dam_height_ft:
         diff = crest_dem_ft - dam.top_of_dam_ft
         if abs(diff) > max(0.6 * dam.dam_height_ft, 8.0):
@@ -2344,6 +2386,8 @@ def _write_no_breach(res, report, warnings, model_dir, hy_nb):
     with open(res.report_md, "w", encoding="utf-8") as f:
         f.write("# Breach model run: {}\n\nThe dam does not fail in this flood.\n\n{}\n".format(
             res.dam_id, "\n".join("- " + w for w in warnings)))
+        if report.get("vertical_datum"):                                   # 3.29.9
+            f.write("\n" + "\n".join(vdrun.report_lines(report["vertical_datum"])) + "\n")
         if report.get("dam_record"):
             f.write("\n" + "\n".join(damjson.report_lines(report["dam_record"])) + "\n")
 
@@ -2358,6 +2402,8 @@ def _record_dam(dam, st, res, dam_xy, out_folder, top_from_dem, final_model, war
     try:
         top_source = "dem" if top_from_dem else dr.get("top_source", "parameter")
         vals = damjson.values_used(dam, st, top_source, dr.get("point"), dr.get("nid_id"))
+        vrec = getattr(st, "vertical_datum", None)        # 3.29.9: NGVD29 -> NAVD88
+        vals, vnote = vdrun.damjson_values(vrec, vals, damjson.load(out_folder)[0])
 
         def rel(p):
             return os.path.relpath(p, out_folder).replace(os.sep, "/")
@@ -2377,7 +2423,10 @@ def _record_dam(dam, st, res, dam_xy, out_folder, top_from_dem, final_model, war
         info = damjson.record_run(
             out_folder, vals, result, dr.get("read"),
             dem_top_note=damjson.DEM_ESTIMATE_NOTE.format(
-                crest_from or "DEM near the dam point") if top_from_dem else "")
+                crest_from or "DEM near the dam point") if top_from_dem else "",
+            extra={"vertical_datum": vdrun.VD.public(vrec)} if vrec else None)
+        if vnote:
+            info.setdefault("read", []).append(vnote)
     except Exception as e:           # the record is an extra; never lose the run for it
         info = {"error": "dam.json not updated: {}: {}".format(type(e).__name__, e),
                 "warnings": [], "read": list(dr.get("read") or [])}
@@ -2626,6 +2675,8 @@ def render_report(r):
                      "aerial imagery): {}".format(r["outputs"]["eap_map"]))
     elif r.get("eap_map_note"):
         lines.append("- EAP map: {}".format(r["eap_map_note"]))
+    if r.get("vertical_datum"):
+        lines += [""] + vdrun.report_lines(r["vertical_datum"])          # 3.29.9
     if r.get("dam_record"):
         from . import damjson
         lines += [""] + damjson.report_lines(r["dam_record"])

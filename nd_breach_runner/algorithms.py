@@ -1360,6 +1360,14 @@ class RunDamAlgorithm(_Base):
         self._dam_rec = rec
         self._rec_info = {"read": notes, "nid_id": vals.get("NID_ID"),
                           "top_source": "record" if "TOP_FT" in used else "parameter"}
+        # 3.29.9 (core/vdatum_run.py): a top of dam typed into TOP_FT is in the DEM's datum,
+        # as its label says ("ft, DEM datum"), so the run's elevations are NAVD88 as given; a
+        # top of dam from dam.json carries the record's datum (read in the workflow), and one
+        # from neither is estimated from the DEM
+        if o("TOP_FT") is not None and "TOP_FT" not in used:
+            self._rec_info["elev_datum_stated"] = "DEM"
+            notes.append("Top of dam elevation typed into the tool: taken in the DEM's datum "
+                         "(NAVD88), as the parameter says; the run's other elevations too.")
         for key, label in (("HEIGHT_FT", "Dam height"), ("STORAGE_ACFT", "Storage at the top "
                                                                          "of dam")):
             if vals.get(key) is None:
@@ -1424,6 +1432,8 @@ class RunDamAlgorithm(_Base):
         dam, st, src, writer, dam_xy, inflow, folder = self.prepare(parameters, context,
                                                                     feedback)
         st.dam_record = dict(getattr(self, "_rec_info", None) or {})   # v3.2.0: dam.json
+        st.elev_datum_stated = st.dam_record.get("elev_datum_stated") or None   # 3.29.9
+        st.vertical_datum = None
         fb = _Feedback(feedback)
         try:
             res = workflow.run_dam(dam, dam_xy, st, src, writer, folder, inflow,
@@ -1807,6 +1817,10 @@ class BatchAlgorithm(_Base):
                                      else "parameter",
                                      "point": self.point_info(p, dem.crs(), work, (xy.x(), xy.y()),
                                                               context)}
+                    # 3.29.9: each dam gets its own NGVD29 -> NAVD88 record (core/vdatum_run.py);
+                    # the layer's values state no datum, so dam.json's is read in the workflow
+                    st.elev_datum_stated = None
+                    st.vertical_datum = None
                     self.apply_features(st, parameters, context, work, (xy.x(), xy.y()))
                     if flood:
                         st.flood = self.flood_inputs(parameters, context, dam, files,

@@ -203,13 +203,15 @@ def values_used(dam, st=None, top_source="parameter", point=None, nid_id=None):
     return {k: x for k, x in v.items() if x not in (None, "")}
 
 
-def record_run(folder, values, result, notes=None, dem_top_note="", version=None):
+def record_run(folder, values, result, notes=None, dem_top_note="", version=None, extra=None):
     """Write the values a run used and a "modelled" status into <folder>/dam.json.
 
     values: {field: value} (values_used); result: the status result dict. Returns a dict
     for the run report: {"path", "written", "kept_from_record", "conflicts" (list of
     {"field", "dam_json", "this_run", "dam_json_source"}), "warnings" (sentences), "read"
-    (the notes from before the run), "error"}."""
+    (the notes from before the run), "error"}.
+    extra (3.29.9): {top-level key: value} kept in the record outside the fields (DamRecord.extra)
+    - the run's "vertical_datum" record (core/vdatum_run.py); an existing key is replaced."""
     version = version or plugin_version()
     info = {"path": os.path.join(folder, dr.FILE_NAME), "written": [], "kept_from_record": [],
             "conflicts": [], "warnings": [], "read": list(notes or []), "error": ""}
@@ -248,6 +250,9 @@ def record_run(folder, values, result, notes=None, dem_top_note="", version=None
             "overwritten: check which is right and correct dam.json or the run's input."
             .format(k, _fmt(rec.get(k)), src, _fmt(values[k])))
     rec.add_status("modelled", TOOL, version, result=result)
+    for k, v in (extra or {}).items():
+        if v is not None:
+            rec.extra[k] = v
     try:
         rec.save()
     except OSError as e:
