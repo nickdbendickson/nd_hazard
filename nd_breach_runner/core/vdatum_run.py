@@ -51,19 +51,57 @@ def top_from_dem(dam):
 
 
 def stated_from_record(rec):
-    """(datum text, note) of dam.json's elevations. A top of dam this plugin wrote without a
-    datum came from the TOP_FT parameter, whose datum is the DEM's (its label says so): it is
-    read as "DEM" (NAVD88), with a note."""
+    """The datum text dam.json states for its elevations (top_of_dam_datum), "" when none.
+    (Review of 3.29.9: a top of dam this plugin wrote without a datum is no longer read as
+    "DEM" / NAVD88 - releases before 3.29.9 wrote the batch layer's and the typed inventory
+    values that way, and their datum is as unknown as any other unstated value.)"""
     if rec is None:
+        return ""
+    return str(rec.get("top_of_dam_datum") or "").strip()
+
+
+def _same(a, b):
+    try:
+        return abs(float(a) - float(b)) <= 5e-4
+    except (TypeError, ValueError):
+        return False
+
+
+def stated_for_run(rec, dam, st):
+    """(datum text, note) for a run from dam.json: the record's datum describes the record's OWN
+    elevations, so it is taken when the run's top of dam came from the record
+    (st.dam_record["top_source"] == "record") or when a given top of dam / normal pool equals
+    the record's (the same value, e.g. the inventory value in both). A value from the layer,
+    the configuration or a typed parameter that differs from the record's is not described by
+    it: "" (not stated: NGVD29 assumed, with the warning). Review of 3.29.9: a run writes its
+    NAVD88 result into dam.json tagged "NAVD88 ft", so applying that tag to the same NGVD29
+    input the next time would leave it unshifted - two identical runs disagreed by the whole
+    offset, and the second one silently had the defect #101 fixed."""
+    d = stated_from_record(rec)
+    if not d:
         return "", ""
-    d = str(rec.get("top_of_dam_datum") or "").strip()
-    if d:
+    if (getattr(st, "dam_record", None) or {}).get("top_source") == "record":
         return d, ""
-    src = (getattr(rec, "sources", None) or {}).get("top_of_dam_ft") or {}
-    if rec.get("top_of_dam_ft") is not None and str(src.get("tool") or "") == "ndbreach":
-        return "DEM", ("dam.json's top of dam has no datum and was written by an earlier "
-                       "Runner run from the TOP_FT parameter (DEM datum): taken as NAVD88.")
-    return "", ""
+    same, given = [], []
+    top = getattr(dam, "top_of_dam_ft", None)
+    if top is not None and not top_from_dem(dam):
+        given.append("top of dam {:.2f} ft".format(float(top)))
+        if _same(top, rec.get("top_of_dam_ft")):
+            same.append("top of dam")
+    fl = getattr(st, "flood", None)
+    pool = getattr(fl, "normal_pool_ft", None) if fl is not None else None
+    if pool is not None:
+        given.append("normal pool {:.2f} ft".format(float(pool)))
+        if _same(pool, rec.get("normal_pool_ft")):
+            same.append("normal pool")
+    if same:
+        return d, ("dam.json's datum {!r} is taken for this run's {}: the same value as the "
+                   "record's.".format(d, " and ".join(same)))
+    if not given:
+        return "", ""
+    return "", ("dam.json's datum {!r} describes the record's own elevations (top of dam {}), "
+                "not the {} given to this run; the given value's datum is not stated.".format(
+                    d, rec.get("top_of_dam_ft"), " and ".join(given)))
 
 
 def _conv(v, rec, key):

@@ -261,3 +261,78 @@ def v3299_a_top_filled_from_the_dem_before_the_run_is_not_shifted():
         assert rep["vertical_datum"]["applied"] is True and rep["dam"]["top_of_dam_ft"] > 1849.5
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_running_the_same_inputs_twice_gives_the_same_elevations():
+    """Review finding 2: run 1 (top of dam 1850 from the layer / configuration, nothing stated)
+    shifted it and wrote the NAVD88 result into dam.json tagged "NAVD88 ft"; run 2 read that
+    tag for the layer's 1850 again and modelled it unshifted - identical inputs, results a
+    full offset apart, no warning. dam.json's datum now describes dam.json's own values only."""
+    import os
+    import shutil
+    from nd_breach_runner.damsuite import dam_record as dr
+    from nd_breach_runner.tests.test_v320 import _dam, _tmp
+    d = _tmp()
+    try:
+        folder = os.path.join(d, "T1")
+        tops, recs = [], []
+        for _ in (1, 2):             # a fresh dam and settings each time, as the batch / CLI do
+            _, rep, _ = _datum_run(folder, dam=_dam(top_of_dam_ft=1850.0),
+                                   dam_record={"read": [], "top_source": "parameter",
+                                               "point": dict(POINT)})
+            tops.append(rep["dam"]["top_of_dam_ft"])
+            recs.append(rep["vertical_datum"])
+            assert any("NGVD29 was assumed" in w for w in rep["warnings"]), rep["warnings"]
+        assert abs(tops[0] - tops[1]) < 1e-6, tops
+        assert recs[0]["applied"] is True and recs[1]["applied"] is True, recs
+        assert recs[1]["how"] == "assumed" and recs[1]["stated"] == "", recs[1]
+        rec = dr.load(folder)        # the record keeps the NAVD88 result of run 1
+        assert rec.get("top_of_dam_datum") == "NAVD88 ft" and abs(rec.get("top_of_dam_ft") - tops[0]) < 1e-6
+        # run 3 leaves TOP_FT empty: the record's own NAVD88 top is used as it is
+        _, rep, _ = _datum_run(folder, dam=_dam(top_of_dam_ft=rec.get("top_of_dam_ft")),
+                               dam_record={"read": [], "top_source": "record", "point": dict(POINT)})
+        assert rep["vertical_datum"]["applied"] is False and rep["vertical_datum"]["how"] == "stated"
+        assert abs(rep["dam"]["top_of_dam_ft"] - tops[0]) < 1e-6
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+@test
+def v3299_dam_json_datum_applies_to_dam_json_values_only():
+    import os
+    import shutil
+    from nd_breach_runner.core import flood as floodmod, vdatum_run as vdrun, workflow
+    from nd_breach_runner.damsuite import dam_record as dr
+    from nd_breach_runner.tests.test_v320 import _dam, _tmp
+    d = _tmp()
+    try:
+        folder = os.path.join(d, "T1")
+        _record(folder, top_of_dam_ft=1850.0, top_of_dam_datum="NGVD29 ft", normal_pool_ft=1840.0)
+        rec = dr.load(folder)
+        st = workflow.RunSettings()
+        # the top came from the record: its datum
+        st.dam_record = {"top_source": "record"}
+        assert vdrun.stated_for_run(rec, _dam(top_of_dam_ft=1850.0), st) == ("NGVD29 ft", "")
+        # a given top equal to the record's: the same value, the record's datum (with a note)
+        st.dam_record = {"top_source": "parameter"}
+        s, n = vdrun.stated_for_run(rec, _dam(top_of_dam_ft=1850.0), st)
+        assert s == "NGVD29 ft" and "same value" in n, (s, n)
+        # a given top that differs: not stated (NGVD29 assumed later), with the reason
+        s, n = vdrun.stated_for_run(rec, _dam(top_of_dam_ft=1851.27), st)
+        assert s == "" and "not the top of dam 1851.27 ft given" in n, (s, n)
+        # a top from the DEM and a normal pool equal to the record's: the pool is the record's
+        st.flood = floodmod.FloodInputs.triangle(0.0, 1.0, 2.0, normal_pool_ft=1840.0)
+        s, n = vdrun.stated_for_run(rec, _dam(top_of_dam_ft=None), st)
+        assert s == "NGVD29 ft" and "normal pool" in n, (s, n)
+        st.flood = None
+        assert vdrun.stated_for_run(rec, _dam(top_of_dam_ft=None), st) == ("", "")
+        # no datum in the record (also a top an earlier release wrote without one): not stated
+        _record(os.path.join(d, "T2"), top_of_dam_ft=1850.0)
+        rec2 = dr.load(os.path.join(d, "T2"))
+        rec2.set("top_of_dam_ft", 1850.0, "ndbreach", "3.29.8", overwrite=True)
+        assert vdrun.stated_from_record(rec2) == ""
+        assert vdrun.stated_for_run(rec2, _dam(top_of_dam_ft=1850.0), st) == ("", "")
+        assert vdrun.stated_for_run(None, _dam(), st) == ("", "")
+    finally:
+        shutil.rmtree(d, ignore_errors=True)

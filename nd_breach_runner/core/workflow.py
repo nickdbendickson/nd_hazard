@@ -1164,8 +1164,10 @@ def _run_dam_once(dam, dam_xy, st, terrain_src, writer, out_folder, inflow_xy=No
         if getattr(st, "vertical_datum", None) is None or \
                 not getattr(dam, "_vdatum_done", False):
             if not getattr(st, "elev_datum_stated", None):
+                # dam.json's datum describes dam.json's own values: taken when the top of dam
+                # came from the record or equals it, not for a layer / typed / config value
                 from . import damjson
-                stated, dnote = vdrun.stated_from_record(damjson.load(out_folder)[0])
+                stated, dnote = vdrun.stated_for_run(damjson.load(out_folder)[0], dam, st)
                 st.elev_datum_stated = stated
                 if dnote:
                     log("Elevation datum: " + dnote)
