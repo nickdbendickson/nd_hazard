@@ -194,8 +194,11 @@ def v3180_largest_domain_side_and_duration_cap_are_cut_offs():
         assert "cut_off" not in rep and "products_pass" not in rep
         # 3.27.9: flat synthetic valley + 50 m cell raises the terrain-grid coarse-cell
         # advisory; a clean finish still means no cut-off / solver warnings.
+        # 3.29.9: a run that states no elevation datum warns that NGVD29 was taken (and, with
+        # no dam location in this synthetic run, that it could not be converted) - that is the
+        # datum record's warning, not a cut-off / solver one (tests/test_v3299.py)
         other = [w for w in rep["warnings"]
-                 if "Flat section-road plain" not in w]
+                 if "Flat section-road plain" not in w and "NGVD29" not in w]
         assert len(rep["lisflood_runs"]) == 1 and other == [], rep["warnings"]
         assert rep.get("terrain_grid", {}).get("kind") == "flat_section_plain"
         assert any("Flat section-road plain" in w for w in rep["warnings"])

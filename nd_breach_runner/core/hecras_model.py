@@ -1467,9 +1467,18 @@ def breach_values(dam, params, units, crest_length_u):
                          "({}).".format(float(vd.get("shift_ft") or 0.0),
                                         vd.get("method") or "VERTCON"))
         elif vd.get("local"):
-            # 3.29.4: a local-datum dam is tied to the DEM (NAVD88) instead of shifted
-            notes.append("Breach elevations: the dam's local datum was tied to the NAVD88 DEM "
-                         "({}).".format(vd.get("method") or "DEM tie"))
+            tie = str(vd.get("tie") or "")
+            if tie.startswith("not applied") or vd.get("review"):
+                # 3.29.9 (review finding 5): this release has no DEM tie (vdatum_run.NO_TIE), and
+                # a record flagged for review holds unconverted values - the local elevations
+                # were used as given, not tied
+                notes.append("WARNING: the dam's local datum was NOT tied to the NAVD88 DEM ({}); "
+                             "the local elevations were used as given - check the breach "
+                             "elevations.".format(vd.get("review_reason") or tie or "no DEM tie"))
+            else:
+                # 3.29.4: a local-datum dam is tied to the DEM (NAVD88) instead of shifted
+                notes.append("Breach elevations: the dam's local datum was tied to the NAVD88 DEM "
+                             "({}).".format(vd.get("method") or "DEM tie"))
         elif str(vd.get("source_datum") or "").upper() not in ("", "NAVD88"):
             notes.append("WARNING: the run's elevations were not shifted to NAVD88 ({}); "
                          "check the breach elevations.".format(vd.get("method") or "?"))

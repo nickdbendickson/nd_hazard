@@ -30,7 +30,11 @@ package, 10,000 entries, nested zips at most 3 deep, one budget for the whole tr
 written) and skips symlink members, on top of the existing path-traversal guard. Real packages import as before.
 Runner 3.29.8 and Screening 0.33.17 (2026-12-01) catch `core/nd_hazard.py` and `damsuite/tm11_curves.py` up to
 DamSafety (`nd_hazard` 1.4.2, DWR_Plugins main `f307543`). A published class can move, to match DamSafety Hazard.
-The Helper stays 2.35.19.
+The Helper stays 2.35.19. Runner 3.29.9, Screening 0.33.18 and Helper 2.35.20 (2026-12-20) carry the
+adversarial-audit fixes #101 (the Runner applies and records the NGVD29 -> NAVD88 shift, with an ELEV_DATUM
+parameter and a batch / cascade F_DATUM field to state the datum; RESULT CHANGE for dams whose elevations are
+NGVD29 or unstated, typed and layer values included), #102 (shared loss.py: a partial rate table gives no fatality total) and
+#103 (Screening arrival sampler floors the cell index); see each plugin's changelog.
 
 ## If you still run the ND set
 

@@ -24,6 +24,8 @@ say so rather than take this number.
 The masks are pure numpy so they are tested without GDAL; turning one into a line is
 core/flood_polygons.py, which already owns the GDAL side.
 """
+import math
+
 import numpy as np
 
 NODATA = -9999.0
@@ -66,8 +68,11 @@ def sample(arrive_h, gt, x, y, nodata=NODATA):
     cell = float(gt[1])
     if cell <= 0:
         return None
-    col = int((float(x) - float(gt[0])) / cell)
-    row = int((float(gt[3]) - float(y)) / abs(float(gt[5]) or cell))
+    # floor, not int(): int() truncates toward zero, so a point up to one cell WEST of the
+    # grid's left edge or NORTH of its top gave index 0 and read column / row 0 as on-grid,
+    # while the same overshoot past the east / south edge was (rightly) rejected
+    col = math.floor((float(x) - float(gt[0])) / cell)
+    row = math.floor((float(gt[3]) - float(y)) / abs(float(gt[5]) or cell))
     if row < 0 or col < 0 or row >= a.shape[0] or col >= a.shape[1]:
         return None
     v = a[row, col]

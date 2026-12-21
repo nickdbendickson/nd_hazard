@@ -159,6 +159,9 @@ READERS = ("auto", "gdal", "asc")
 #       ("enum", choices) ("point",) ("dict",) ("any",)
 MODEL_KEYS = {
     "tier": ("tier", ("enum", workflow.TIERS)),
+    # 3.29.9: the datum of the dam elevations (core/vdatum_run.py): auto = dam.json's stated
+    # datum, NGVD29 assumed when none is stated
+    "elev_datum": ("elev_datum", ("enum", ("auto", "NAVD88", "NGVD29", "local"))),
     "cell_size_m": ("cell_size_m", ("num", 1.0, None)),
     "arrival_depth_ft": ("arrival_depth_ft", ("num", 0.01, None)),
     "edge_tolerance_ft": ("edge_tolerance_ft", ("num", 0.01, None)),

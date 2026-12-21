@@ -93,6 +93,9 @@ def run_cascade(chain, st, terrain_src, writer, out_root, fail_rule="overtop", p
                 raise brmod.BreachInputError("{}: no DEM data at the dam point".format(
                     cd.dam.dam_id))
             cd.dam.top_of_dam_ft = float(np.nanmax(z[sel])) / FT
+            # 3.29.9: a DEM fill, not a top given: run_dam must not shift it NGVD29 -> NAVD88
+            # (core/vdatum_run.py) and dam.json gets it as this plugin's DEM estimate
+            cd.dam._top_from_dem = True
     out = CascadeResult()
     out.folder = os.path.join(out_root, "Cascade_" + workflow._safe(chain[0].dam.dam_id))
     os.makedirs(out.folder, exist_ok=True)

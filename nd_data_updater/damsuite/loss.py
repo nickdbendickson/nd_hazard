@@ -205,7 +205,10 @@ def estimate(rows, when="night", rates=None):
             cell["rate"] = rate
             if rate is None:
                 cell["fatalities"] = None
-                total = None if total is None else total
+                # a cell with no signed-off rate: the estimate is incomplete, so there is no
+                # total (the PAR of that cell must not be silently dropped from a number that
+                # is reported as complete)
+                total = None
                 continue
             cell["fatalities"] = cell["par"] * rate
             if total is not None:

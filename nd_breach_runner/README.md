@@ -818,8 +818,11 @@ by unit tests on synthetic grids and by runs of the workflow with the LISFLOOD-F
   3.2.0) with a `modelled` status (final rasters, run manifest, flood extent). **Another
   tool's value is never overwritten**: when the run used a different value, dam.json keeps
   the other tool's, and the run report lists both under "Check these" and in a "dam.json"
-  section. The top of dam datum is recorded as `DEM` when the run took the top from the DEM
-  (or from the tool's parameter, which is in the DEM's datum). The ND 5.2 classification tool
+  section. The top of dam datum is recorded as `DEM estimate` when the run took the top from
+  the DEM (3.29.9: also when the nested tool's preview or the cascade filled it from the DEM),
+  and as `NAVD88 ft` when 3.29.9's datum step converted a given top and the record had none
+  (the record's own datum describes the record's own values only; see "Elevation datum" in
+  the run report). The ND 5.2 classification tool
   adds a `classified` status marked `{"preview": true, "tool": "nd_hazard.py"}` to an existing
   dam.json: a preview, never the classification (that is ND Dam Hazard's). The height,
   storage and dam point parameters are now optional for this reason; a run without them and
@@ -1104,8 +1107,13 @@ The same hook classifies each sensitivity case.
 
 ### Inputs worth getting right
 
-- **Top of dam elevation**, in the DEM's vertical datum. Without it the plugin takes the
-  highest DEM point within 30 m of the dam point and says so in the report.
+- **Top of dam elevation** and its vertical datum. The DEM is NAVD88; since 3.29.9 a top of
+  dam (and the pools, breach bottom, spillway rating and outlet inverts) whose datum is not
+  stated NAVD88 - typed, from a layer field or from dam.json - is taken as NGVD29 and
+  converted with VERTCON at the dam, with a warning; set `ELEV_DATUM` (or the batch /
+  cascade `F_DATUM` field, CLI `model.elev_datum`, `NDBREACH_ELEV_DATUM`) when it is NAVD88
+  already. Without a top the plugin takes the highest DEM point within 30 m of the dam point
+  and says so in the report.
 - **Surface area at the top of dam.** Without it the storage curve assumes volume grows
   with depth squared.
 - **DEM elevation units.** Detected from the raster when recorded; otherwise it assumes the
